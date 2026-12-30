@@ -6,19 +6,22 @@
   <title>DE &amp; AE Colab Labs — Interactive Lessons &amp; Practice</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #1f293d;
-      --text: #e6edf7; --muted: #94a3b8; --indigo: #818cf8; --indigo-bg: rgba(99,102,241,.14);
-      --green: #34d399; --green-bg: rgba(16,185,129,.12); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.12);
-      --rose: #fb7185; --rose-bg: rgba(244,63,94,.12); --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --text: #e6edf7; --muted: #a3b1c6; --indigo: #939aff; --indigo-bg: rgba(99,102,241,.16);
+      --green: #34d399; --green-bg: rgba(16,185,129,.14); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.14);
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,.14); --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
     }
     body.light {
+      color-scheme: light;
       --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
       --text: #0f172a; --muted: #475569; --indigo: #4f46e5; --indigo-bg: rgba(79,70,229,.1);
       --green: #059669; --green-bg: rgba(5,150,105,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
       --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
     }
     * { box-sizing: border-box; }
+    button { font-family: inherit; color: var(--text); }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
     .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 56px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
