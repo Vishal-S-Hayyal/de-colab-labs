@@ -6,28 +6,34 @@
   <title>Python-for-DE L0 — Warmup Before DSA</title>
   <style>
     :root {
-      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #1f293d;
-      --text: #e6edf7; --muted: #94a3b8; --accent: #fbbf24; --accent-bg: rgba(245,158,11,.12);
-      --green: #34d399; --green-bg: rgba(16,185,129,.12); --indigo: #818cf8; --indigo-bg: rgba(99,102,241,.14);
-      --rose: #fb7185; --rose-bg: rgba(244,63,94,.12);
+      color-scheme: dark;
+      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #263248;
+      --text: #e6edf7; --muted: #a3b1c6; --accent: #fbbf24; --accent-bg: rgba(245,158,11,.14);
+      --green: #34d399; --green-bg: rgba(16,185,129,.14); --indigo: #939aff; --indigo-bg: rgba(99,102,241,.16);
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,.13);
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
     }
     body.light {
+      color-scheme: light;
       --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
       --text: #0f172a; --muted: #475569; --accent: #b45309; --accent-bg: rgba(180,83,9,.1);
       --green: #059669; --green-bg: rgba(5,150,105,.1); --indigo: #4f46e5; --indigo-bg: rgba(79,70,229,.1);
       --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
     }
     * { box-sizing: border-box; }
+    button { font-family: inherit; color: var(--text); }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
     .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
     nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
     nav a { color: var(--indigo); text-decoration: none; font-weight: 600; }
-    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, background .15s, color .15s; }
     .btn:hover, .btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+    .btn code { background: transparent; border: none; padding: 0; color: inherit; font-size: 12px; }
     .btn-cta { background: var(--green-bg); border-color: var(--green); color: var(--green); }
-    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.2; }
+    .btn-cta:hover { background: var(--green-bg); border-color: var(--green); color: var(--green); filter: brightness(1.1); }
+    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.25; }
+    h1 code, h2 code { font-size: 0.8em; vertical-align: middle; }
     h2 { font-size: 1.18rem; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     p, li { font-size: 14.5px; color: var(--muted); }
     strong { color: var(--text); }
@@ -36,11 +42,11 @@
     pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 13px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 8px 0; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; }
     .badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
-    .trap { border-color: var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
+    .trap { border: 1px solid var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
     .bar-bg { height: 12px; background: var(--card2); border-radius: 999px; border: 1px solid var(--border); overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
-    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; color: var(--text); }
     th { background: var(--card2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; color: var(--text); }
     .tbl-wrap { overflow-x: auto; }
   </style>
