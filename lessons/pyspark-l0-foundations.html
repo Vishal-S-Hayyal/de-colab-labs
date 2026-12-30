@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PySpark L0 — Zero to First Working DataFrame</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #1f293d;
+      --text: #e6edf7; --muted: #94a3b8; --accent: #34d399; --accent-bg: rgba(16,185,129,.12);
+      --indigo: #818cf8; --indigo-bg: rgba(99,102,241,.14); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.12);
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --accent: #059669; --accent-bg: rgba(5,150,105,.1);
+      --indigo: #4f46e5; --indigo-bg: rgba(79,70,229,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
+      --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
+    nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    nav a { color: var(--indigo); text-decoration: none; font-weight: 600; }
+    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover, .btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+    .btn-cta { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.2; }
+    h2 { font-size: 1.18rem; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    strong { color: var(--text); }
+    code, pre { font-family: var(--mono); }
+    code { background: var(--card2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--text); }
+    pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 13px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 8px 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; }
+    .badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+    .trap { border-color: var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--card2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; color: var(--text); }
+    .dag-node { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--border); font-family: var(--mono); font-size: 12px; background: var(--card2); color: var(--muted); }
+    .dag-node.planned { border-style: solid; border-color: var(--indigo); color: var(--text); }
+    .dag-node.run { border-style: solid; border-color: var(--accent); background: var(--accent-bg); color: var(--accent); font-weight: 700; }
+    .tbl-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="../index.html">← All Labs</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" onclick="document.body.classList.toggle('light')">Light / Dark</button>
+      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Launch PySpark L0 Colab Lab ↗</a>
+    </div>
+  </nav>
+
+  <header>
+    <div style="margin-top:18px;"><span class="badge">PySpark L0 • Zero to One • Read BEFORE Lab</span></div>
+    <h1>PySpark From Scratch: Think Like a Distributed SQL Engine</h1>
+    <p>Forget complex tuning for now. PySpark is simply <strong>writing SQL-style table pipelines in Python</strong> so Apache Spark can split huge tables across many machines. Once you picture <em>Driver → Executors → Partitions</em> and <em>Lazy Evaluation</em>, everything else clicks.</p>
+  </header>
+
+  <h2>1. The 3 Pieces of Spark (Kitchen Analogy)</h2>
+  <div class="grid3">
+    <div class="box">
+      <strong style="color:var(--indigo)">Driver = Head Chef</strong>
+      <p style="margin:6px 0 0;font-size:13px;">Reads your Python code, builds the recipe plan (DAG), assigns work, and collects tiny final answers. <em>Never</em> pull huge tables to Driver with <code>.collect()</code>!</p>
+    </div>
+    <div class="box">
+      <strong style="color:var(--accent)">Executors = Line Cooks</strong>
+      <p style="margin:6px 0 0;font-size:13px;">Worker JVMs that actually read, filter, and crunch slices of data in parallel across CPU cores.</p>
+    </div>
+    <div class="box">
+      <strong style="color:var(--amber)">Partition = 1 Prep Board</strong>
+      <p style="margin:6px 0 0;font-size:13px;">A chunk of rows from your table. <strong>1 Task processes 1 Partition</strong> on 1 core slot at a time.</p>
+    </div>
+  </div>
+
+  <h2>2. Interactive Lazy Evaluation Simulator</h2>
+  <p>Click each line of PySpark code in order. Watch whether Spark actually computes data — or just writes a sticky note on its <strong>DAG (recipe plan)</strong>!</p>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;" id="dag-row"></div>
+    <div class="controls" style="margin-top:12px;">
+      <button class="btn" onclick="stepDag(1)">1. read.csv()</button>
+      <button class="btn" onclick="stepDag(2)">2. .filter(amt &gt; 0)</button>
+      <button class="btn" onclick="stepDag(3)">3. .withColumn('tax')</button>
+      <button class="btn" style="border-color:var(--accent);color:var(--accent);" onclick="stepDag(4)">4. .show()  ⚡ ACTION!</button>
+      <button class="btn" onclick="stepDag(0)">Reset</button>
+    </div>
+    <div class="box" id="dag-msg" style="margin-top:8px;"></div>
+  </div>
+
+  <h2>3. You Already Know PySpark — It's SQL in Python Clothing</h2>
+  <p>Use this Rosetta Stone while solving the Colab lab:</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>SQL You Already Know</th><th>PySpark DataFrame API</th><th>Lazy?</th></tr></thead>
+      <tbody>
+        <tr><td><code>SELECT id, amount FROM orders</code></td><td><code>df.select("id", "amount")</code></td><td>Yes (Transformation)</td></tr>
+        <tr><td><code>WHERE amount &gt; 100 AND city = 'BLR'</code></td><td><code>df.filter((F.col("amount") &gt; 100) &amp; (F.col("city") == "BLR"))</code></td><td>Yes (Transformation)</td></tr>
+        <tr><td><code>SELECT *, amount * 0.18 AS tax</code></td><td><code>df.withColumn("tax", F.col("amount") * 0.18)</code></td><td>Yes (Transformation)</td></tr>
+        <tr><td><code>CASE WHEN x &gt; 0 THEN 'ok' ELSE 'bad' END</code></td><td><code>F.when(F.col("x") &gt; 0, "ok").otherwise("bad")</code></td><td>Expression inside <code>withColumn</code></td></tr>
+        <tr><td><code>GROUP BY city ... SUM(amount)</code></td><td><code>df.groupBy("city").agg(F.sum("amount").alias("rev"))</code></td><td>Yes (<strong>Wide</strong> shuffle!)</td></tr>
+        <tr><td><code>SELECT * FROM t LIMIT 5</code></td><td><code>df.show(5)</code> / <code>df.count()</code> / <code>df.write...</code></td><td><strong>NO — ACTION!</strong> Runs job</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>4. Top 4 Beginner PySpark Syntax Traps</h2>
+  <div class="trap">
+    <ul style="margin:0;padding-left:18px;color:var(--text);">
+      <li><strong>Use <code>&amp;</code> and <code>|</code>, NOT <code>and</code> / <code>or</code></strong> — and wrap every condition in parentheses: <code>(F.col("a") &gt; 1) &amp; (F.col("b") == 2)</code>.</li>
+      <li><strong>DataFrames are immutable!</strong> Writing <code>df.filter(...)</code> alone throws the result away unless you assign it: <code>df2 = df.filter(...)</code>.</li>
+      <li><strong><code>inferSchema=True</code> reads data twice</strong> and guesses wrong types (e.g., phone numbers as ints, leading zeros lost). Always prefer explicit <code>StructType</code> or DDL strings in production!</li>
+      <li><strong><code>!=</code> drops NULLs just like SQL!</strong> For null-safe equality in filters/joins, use <code>F.col("a").isNull()</code>, <code>isNotNull()</code>, or <code>eqNullSafe()</code>.</li>
+    </ul>
+  </div>
+
+  <h2>5. Your First SparkSession Template (Runs in Colab!)</h2>
+  <pre>from pyspark.sql import SparkSession, functions as F
+from pyspark.sql.types import StructType, StructField, StringType, IntegerType, DoubleType
+
+spark = (
+    SparkSession.builder
+    .appName("pyspark-l0-lab")
+    .master("local[*]")  # uses all CPU cores in Colab!
+    .getOrCreate()
+)
+
+schema = StructType([
+    StructField("order_id", StringType(), False),
+    StructField("amount", DoubleType(), True),
+])
+df = spark.createDataFrame([("O1", 250.0), ("O2", None)], schema=schema)
+df.printSchema()</pre>
+
+  <div class="card" style="text-align:center;border-color:var(--accent);">
+    <h3 style="margin-top:0;">Ready for your first real PySpark notebook?</h3>
+    <p style="margin-bottom:12px;">Zero local setup — runs straight inside Google Colab with 6 concept + coding drills and auto-grading asserts.</p>
+    <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Open 02_pyspark_l0_lab.ipynb in Google Colab ↗</a>
+  </div>
+</div>
+
+<script>
+  const DAG_STEPS = [
+    ["Read CSV", "Transformation — records plan node only."],
+    ["Filter", "Transformation — pushes filter down near the read (Catalyst!). Still 0 bytes processed."],
+    ["WithColumn", "Transformation — adds tax expression to DAG. Still 0 jobs triggered!"],
+    ["Show / Action", "ACTION! Driver compiles the whole DAG, sends tasks to Executors, executes once, and returns rows."]
+  ];
+  function stepDag(stage) {
+    document.getElementById('dag-row').innerHTML = DAG_STEPS.map(([label], i) => {
+      let cls = "dag-node";
+      if (stage === 4) cls += " run";
+      else if (i < stage) cls += " planned";
+      return `<div class="${cls}">${label}</div>${i<3?'<span style="color:var(--muted)">→</span>':''}`;
+    }).join('');
+    const msgs = [
+      "Click step 1 to start building a lazy PySpark pipeline.",
+      "<strong>Jobs triggered: 0.</strong> Spark only checked the file metadata/schema — no rows processed yet!",
+      "<strong>Jobs triggered: 0.</strong> Spark added Filter to the DAG recipe.",
+      "<strong>Jobs triggered: 0.</strong> Spark added WithColumn to the DAG recipe. Notice how you can catch syntax bugs before paying compute!",
+      "<strong style='color:var(--accent)'>Jobs triggered: 1!</strong> Because Spark waited, it optimized Read + Filter + WithColumn together in one single pass!"
+    ];
+    document.getElementById('dag-msg').innerHTML = msgs[stage];
+  }
+  stepDag(0);
+</script>
+</body>
+</html>

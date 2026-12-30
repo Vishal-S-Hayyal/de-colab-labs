@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL L0 — Types, NULLs, Joins, Strings &amp; Dates</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #1f293d;
+      --text: #e6edf7; --muted: #94a3b8; --accent: #818cf8; --accent-bg: rgba(99,102,241,.14);
+      --green: #34d399; --green-bg: rgba(16,185,129,.12); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.12);
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --accent: #4f46e5; --accent-bg: rgba(79,70,229,.1);
+      --green: #059669; --green-bg: rgba(5,150,105,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
+      --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
+    nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover, .btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+    .btn-cta { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.2; }
+    h2 { font-size: 1.18rem; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    h3 { font-size: .98rem; margin: 16px 0 6px; }
+    p, li { font-size: 14.5px; color: var(--muted); }
+    strong { color: var(--text); }
+    code, pre { font-family: var(--mono); }
+    code { background: var(--card2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--text); }
+    pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.5; color: var(--text); margin: 10px 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; }
+    .warn { border-color: var(--amber); background: var(--amber-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
+    .trap { border-color: var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--card2); color: var(--text); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .exec-step { padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+    .exec-step.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); font-weight: 700; }
+    .result-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 13.5px; margin-top: 8px; }
+    .check-grid { display: grid; gap: 10px; }
+    .badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+    .tbl-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="../index.html">← All Labs</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" onclick="document.body.classList.toggle('light')">Light / Dark</button>
+      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Launch SQL L0 Colab Lab ↗</a>
+    </div>
+  </nav>
+
+  <header>
+    <div style="margin-top:18px;"><span class="badge">SQL L0 • DuckDB / ANSI SQL • Read BEFORE Lab</span></div>
+    <h1>SQL Foundations That Actually Break Production Pipelines</h1>
+    <p>Skip textbook fluff. Almost every junior DE SQL bug comes from <strong>4 invisible traps</strong>: SQL execution order, three-valued <code>NULL</code> logic, <code>LEFT JOIN</code> + <code>WHERE</code> silencing unmatched rows, and <strong>many-to-many join fan-out</strong> inflating sums. Read carefully — no lab answers are spoiled here.</p>
+  </header>
+
+  <h2>1. Logical Execution Order (Why Aliases Fail in <code>WHERE</code>)</h2>
+  <p>You <em>write</em> SQL starting with <code>SELECT</code>, but the engine runs it in a totally different order. Click each step to see what exists at that moment:</p>
+  <div class="card">
+    <div class="pill-row" id="exec-steps"></div>
+    <div class="result-box" id="exec-detail"></div>
+  </div>
+
+  <h2>2. Data Types &amp; Silent Cast Bugs</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Type</th><th>Production Trap</th><th>Safe Pattern (DuckDB / ANSI)</th></tr></thead>
+      <tbody>
+        <tr><td><code>INTEGER / INTEGER</code></td><td>In SQL Server &amp; Postgres, <code>5 / 2 = 2</code> (truncation!). DuckDB returns <code>2.5</code> — don't rely on engine defaults!</td><td>Always write <code>5 * 1.0 / 2</code> or <code>CAST(a AS DOUBLE) / NULLIF(b, 0)</code>.</td></tr>
+        <tr><td><code>DECIMAL(p, s)</code> vs <code>DOUBLE</code></td><td>Floating-point rounding drift breaks financial reconciliation (<code>0.1 + 0.2 != 0.3</code>).</td><td>Store money as <code>DECIMAL(12, 2)</code> or integer paise/cents.</td></tr>
+        <tr><td><code>VARCHAR</code> dates</td><td>String sort breaks <code>'02-01-2026'</code> vs <code>'15-01-2026'</code>; malformed rows crash pipelines.</td><td>Parse cleanly with <code>TRY_CAST(col AS DATE)</code> or <code>strptime()</code>.</td></tr>
+        <tr><td>Divide by zero</td><td>Single row with <code>0</code> crashes the entire daily batch job.</td><td>Wrap denominator in <code>NULLIF(denom, 0)</code> → returns <code>NULL</code> instead of throwing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>3. Interactive 3-Valued <code>NULL</code> Logic Lab</h2>
+  <p><code>NULL</code> does <strong>not</strong> mean zero or empty string. It means <em>"UNKNOWN"</em>. Test what SQL evaluates when a row contains <code>NULL</code>:</p>
+  <div class="card">
+    <div class="controls" id="null-btns"></div>
+    <div class="result-box" id="null-out"></div>
+  </div>
+  <div class="trap">
+    <strong>Interview killer:</strong> <code>WHERE coupon_code != 'SAVE10'</code> silently <strong>drops every row where <code>coupon_code IS NULL</code></strong>! Use <code>WHERE coupon_code IS DISTINCT FROM 'SAVE10'</code> or <code>COALESCE(coupon_code, '') != 'SAVE10'</code>. Also remember: <code>COUNT(*)</code> counts all rows, <code>COUNT(col)</code> skips <code>NULL</code>s, and <code>AVG(col)</code> divides by <strong>non-null rows only</strong>!
+  </div>
+
+  <h2>4. Interactive Join Simulator (Unmatched Rows + Fan-Out Trap!)</h2>
+  <p>Toggle join types below on a tiny 3-customer, 4-order, 3-payment example. Watch <strong>row count</strong> and <strong>total order amount</strong> change — especially when an order has <strong>2 payment rows</strong> (partial payment + retry)!</p>
+  <div class="card">
+    <div class="controls" id="join-btns"></div>
+    <div id="join-out"></div>
+  </div>
+  <div class="warn">
+    <strong>The <code>LEFT JOIN</code> + <code>WHERE</code> Trap:</strong> Putting a right-table filter like <code>WHERE o.status = 'PAID'</code> after <code>LEFT JOIN orders o</code> converts it into an <code>INNER JOIN</code> because unmatched rows have <code>o.status = NULL</code>, and <code>NULL = 'PAID'</code> fails! Put right-table match filters inside the <strong><code>ON</code> clause</strong> instead.
+  </div>
+
+  <h2>5. String &amp; Date Functions Cheat Sheet (DuckDB / ANSI)</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Goal</th><th>SQL Expression</th><th>Watch Out</th></tr></thead>
+      <tbody>
+        <tr><td>Clean messy emails / names</td><td><code>LOWER(TRIM(email))</code></td><td>Leading/trailing spaces break <code>JOIN</code>s and <code>GROUP BY</code>.</td></tr>
+        <tr><td>First non-null fallback</td><td><code>COALESCE(a, b, 'unknown')</code></td><td>Arguments should share compatible types.</td></tr>
+        <tr><td>Slice / extract text</td><td><code>SUBSTR(str, 1, 4)</code>, <code>SPLIT_PART(email, '@', 2)</code></td><td>SQL indexing is <strong>1-based</strong>, not 0-based like Python!</td></tr>
+        <tr><td>Turn NULL-like marker into NULL</td><td><code>NULLIF(TRIM(phone), '')</code></td><td>Converts empty string <code>''</code> to real <code>NULL</code> before <code>COALESCE</code>.</td></tr>
+        <tr><td>Days between two dates</td><td><code>date_diff('day', start_dt, end_dt)</code></td><td>Argument order in DuckDB is <code>(part, start, end)</code>. Positive if <code>end &gt; start</code>.</td></tr>
+        <tr><td>Group by month</td><td><code>date_trunc('month', order_date)</code></td><td>Keeps a true DATE/TIMESTAMP (unlike string formatting) so sorting stays right.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>6. Quick Mental-Model Check (Before Opening Colab)</h2>
+  <div class="card check-grid" id="mini-quiz"></div>
+
+  <div class="card" style="text-align:center;border-color:var(--green);">
+    <h3 style="margin-top:0;">Ready to struggle for real?</h3>
+    <p>Open the Colab notebook and solve Challenges Q1–Q6 <strong>before</strong> peeking at any hints or videos.</p>
+    <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Open 01_sql_l0_lab.ipynb in Google Colab ↗</a>
+  </div>
+</div>
+
+<script>
+  const EXEC_STEPS = [
+    ["1. FROM / JOIN", "Loads base tables and builds joined rows (watch out for fan-out multiplying rows here!)."],
+    ["2. WHERE", "Filters individual rows BEFORE grouping. Aliases from SELECT do NOT exist yet, and aggregates like SUM() are illegal here."],
+    ["3. GROUP BY", "Collapses rows into one row per group key (NULL values form their own single group!)."],
+    ["4. HAVING", "Filters GROUPS after aggregation (e.g., HAVING SUM(amount) > 500)."],
+    ["5. SELECT", "Computes expressions, CASE WHEN, and assigns column aliases."],
+    ["6. DISTINCT", "Removes duplicate output rows (expensive if overused to hide a broken JOIN!)."],
+    ["7. ORDER BY", "Sorts final result. SELECT aliases work here."],
+    ["8. LIMIT", "Cuts final output down to N rows."]
+  ];
+  function renderExec(idx) {
+    document.getElementById('exec-steps').innerHTML = EXEC_STEPS.map(([k], i) =>
+      `<button class="exec-step ${i===idx?'active':''}" onclick="renderExec(${i})">${k}</button>`
+    ).join('');
+    document.getElementById('exec-detail').innerHTML = `<strong>${EXEC_STEPS[idx][0]}:</strong> ${EXEC_STEPS[idx][1]}`;
+  }
+  renderExec(0);
+
+  const NULL_CASES = [
+    ["NULL = NULL", "UNKNOWN (acts like FALSE in WHERE)", "Two missing values might not be the same real-world thing. Use IS NULL or IS NOT DISTINCT FROM."],
+    ["NULL != 'SAVE10'", "UNKNOWN (row dropped by WHERE!)", "Huge bug! Customers with no coupon silently vanish from reports unless wrapped in COALESCE or IS DISTINCT FROM."],
+    ["5 NOT IN (1, 2, NULL)", "UNKNOWN (returns ZERO rows!)", "Because it means 5 != 1 AND 5 != 2 AND 5 != NULL → UNKNOWN. Prefer NOT EXISTS over NOT IN on nullable columns!"],
+    ["COALESCE(NULL, '', 'fallback')", "'' (empty string!)", "COALESCE stops at the first non-NULL value — empty string '' is NOT NULL! Wrap with NULLIF(col, '') first."],
+    ["COUNT(col) vs COUNT(*)", "Skips NULL vs counts every row", "If 2 of 5 rows have email = NULL, COUNT(*) = 5, COUNT(email) = 3, AVG ignores those 2 rows in the denominator."]
+  ];
+  function renderNull(idx) {
+    document.getElementById('null-btns').innerHTML = NULL_CASES.map(([expr], i) =>
+      `<button class="btn ${i===idx?'active':''}" onclick="renderNull(${i})"><code>${expr}</code></button>`
+    ).join('');
+    const [e, r, w] = NULL_CASES[idx];
+    document.getElementById('null-out').innerHTML = `<div><code>${e}</code> → <strong style="color:var(--amber)">${r}</strong></div><div style="color:var(--muted);margin-top:4px;font-size:13px">${w}</div>`;
+  }
+  renderNull(0);
+
+  const JOIN_VIEWS = [
+    {
+      label: "INNER JOIN (customers ⋈ orders)",
+      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"]],
+      sum: "₹1,000 (3 rows)",
+      note: "C3 Meera (0 orders) vanishes. Good for order totals, bad for finding inactive customers!"
+    },
+    {
+      label: "LEFT JOIN (keep all customers)",
+      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"], ["C3 Meera", "NULL", "NULL"]],
+      sum: "₹1,000 (4 rows — C3 kept!)",
+      note: "Unmatched right-side columns become NULL. Use WHERE o.order_id IS NULL to find customers with zero orders."
+    },
+    {
+      label: "LEFT JOIN + WHERE o.amount > 0 (TRAP!)",
+      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"]],
+      sum: "₹1,000 (3 rows — C3 DROPPED!)",
+      note: "Trap triggered! NULL > 0 is UNKNOWN, so WHERE quietly destroyed your LEFT JOIN and hid Meera."
+    },
+    {
+      label: "Fan-Out Join (orders ⋈ payments)",
+      rows: [["O1", "₹500", "P1 ₹200"], ["O1", "₹500 (DUP!)", "P2 ₹300"], ["O2", "₹300", "P3 ₹300"]],
+      sum: "SUM(order_amount) = ₹1,300 WRONG! (Real = ₹800)",
+      note: "Because O1 had 2 payments, the order row doubled. Fix: pre-aggregate payments by order_id in a CTE BEFORE joining!"
+    }
+  ];
+  function renderJoin(idx) {
+    document.getElementById('join-btns').innerHTML = JOIN_VIEWS.map((j, i) =>
+      `<button class="btn ${i===idx?'active':''}" onclick="renderJoin(${i})">${j.label}</button>`
+    ).join('');
+    const j = JOIN_VIEWS[idx];
+    document.getElementById('join-out').innerHTML = `
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Left Key</th><th>Match</th><th>Value</th></tr></thead>
+        <tbody>${j.rows.map(r => `<tr>${r.map(c => `<td><code>${c}</code></td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+      <div class="result-box"><strong>Result:</strong> ${j.sum}<br><span style="color:var(--muted);font-size:13px">${j.note}</span></div>`;
+  }
+  renderJoin(0);
+
+  const QUIZ = [
+    ["Q: Does WHERE coupon != 'VIP' keep rows where coupon IS NULL?", "No — NULL != 'VIP' evaluates to UNKNOWN, so those rows are dropped."],
+    ["Q: Can you write WHERE total_amt > 100 using an alias defined in SELECT?", "No — WHERE runs before SELECT! Repeat the expression or use a CTE/subquery."],
+    ["Q: Why can a query with NOT IN (SELECT id FROM bad_ids) suddenly return 0 rows?", "If even ONE row in bad_ids has id IS NULL, every NOT IN check evaluates to UNKNOWN. Use NOT EXISTS!"]
+  ];
+  document.getElementById('mini-quiz').innerHTML = QUIZ.map(([q, a]) =>
+    `<div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+      <div style="font-size:13.5px;font-weight:600;">${q}</div>
+      <button class="btn" style="margin-top:6px;padding:4px 9px;font-size:12px;" onclick="this.nextElementSibling.style.display='block';this.remove();">Check Mental Model</button>
+      <div style="display:none;margin-top:6px;font-size:13px;color:var(--green);">${a}</div>
+    </div>`
+  ).join('');
+</script>
+</body>
+</html>

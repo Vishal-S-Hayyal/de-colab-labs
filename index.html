@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DE &amp; AE Colab Labs — Interactive Lessons &amp; Practice</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #1f293d;
+      --text: #e6edf7; --muted: #94a3b8; --indigo: #818cf8; --indigo-bg: rgba(99,102,241,.14);
+      --green: #34d399; --green-bg: rgba(16,185,129,.12); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.12);
+      --rose: #fb7185; --rose-bg: rgba(244,63,94,.12); --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
+    }
+    body.light {
+      --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
+      --text: #0f172a; --muted: #475569; --indigo: #4f46e5; --indigo-bg: rgba(79,70,229,.1);
+      --green: #059669; --green-bg: rgba(5,150,105,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
+      --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 56px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--indigo); }
+    h1 { margin: 6px 0 8px; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; }
+    .lead { margin: 0; color: var(--muted); font-size: .95rem; max-width: 680px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--indigo); }
+    .btn-primary { background: var(--indigo-bg); border-color: var(--indigo); color: var(--indigo); }
+    .btn-green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .loop { margin: 22px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .step { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12.5px; }
+    .step strong { display: block; font-family: var(--mono); font-size: 11px; color: var(--indigo); margin-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .card h2 { margin: 0; font-size: 1.08rem; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); flex: 1; }
+    .tag { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); }
+    .tag-sql { color: var(--indigo); background: var(--indigo-bg); border-color: transparent; }
+    .tag-spark { color: var(--green); background: var(--green-bg); border-color: transparent; }
+    .tag-py { color: var(--amber); background: var(--amber-bg); border-color: transparent; }
+    .tag-dpp { color: var(--rose); background: var(--rose-bg); border-color: transparent; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Open-Source Practice Hub • Hard-First Pedagogy</div>
+        <h1>Data &amp; Analytics Engineering Colab Labs</h1>
+        <p class="lead">Interactive visual lessons paired with zero-setup Google Colab notebooks (DuckDB SQL, PySpark &amp; Delta Lake, Python-for-DE, and JEE-style Weekend Cumulative DPPs).</p>
+      </div>
+      <button class="btn" onclick="document.body.classList.toggle('light')">Toggle Light / Dark</button>
+    </header>
+
+    <section class="loop" aria-label="Learning Loop">
+      <div class="step"><strong>1. READ HTML LESSON</strong>Visual mental model &amp; traps first — zero lab answers spoiled.</div>
+      <div class="step"><strong>2. STRUGGLE IN COLAB</strong>Run cells, write SQL/PySpark/Python, hit strict edge-case asserts.</div>
+      <div class="step"><strong>3. HINT ONLY IF STUCK</strong>Try twice before opening Hint 1 or Hint 2.</div>
+      <div class="step"><strong>4. YT RESCUE</strong>Targeted video fallback when a concept still refuses to click.</div>
+      <div class="step"><strong>5. WEEKEND DPP</strong>Cumulative timed revision mixing everything since Day 1.</div>
+    </section>
+
+    <h2 style="font-size:1.1rem;margin:26px 0 4px;">Week 1 — Foundations Pack (Live Now)</h2>
+    <div class="grid">
+      <article class="card">
+        <div><span class="tag tag-sql">SQL L0 • DuckDB</span></div>
+        <h2>Types, NULL Logic, Joins, Strings &amp; Dates</h2>
+        <p>Interactive 3-valued NULL truth table, LEFT JOIN filter trap simulator, join fan-out multiplier, and SQL execution order explorer.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="lessons/sql-l0-foundations.html">Read Interactive Lesson</a>
+          <a class="btn btn-green" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Open in Colab ↗</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div><span class="tag tag-spark">PySpark L0 • Zero to One</span></div>
+        <h2>SparkSession, DataFrames, Schemas &amp; Lazy Eval</h2>
+        <p>Interactive Driver/Executor cluster diagram, lazy DAG vs Action step-through, StructType vs inferSchema traps, and SQL-to-PySpark translator.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="lessons/pyspark-l0-foundations.html">Read Interactive Lesson</a>
+          <a class="btn btn-green" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Open in Colab ↗</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div><span class="tag tag-py">Python-for-DE L0</span></div>
+        <h2>Containers, Comprehensions, JSON &amp; O(1) Lookup</h2>
+        <p>Interactive Big-O step counter comparing list scan vs dict/set hash lookup, mutability aliasing trap, and safe nested JSON parsing patterns.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="lessons/python-de-l0-warmup.html">Read Interactive Lesson</a>
+          <a class="btn btn-green" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/03_python_de_l0_lab.ipynb" target="_blank" rel="noopener">Open in Colab ↗</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div><span class="tag tag-dpp">Weekend DPP #1 • Timed</span></div>
+        <h2>Cumulative Mixed Revision (45 min)</h2>
+        <p>JEE-style mixed drill on a brand-new unseen food-delivery dataset testing SQL L0 + PySpark L0 + Python L0 together under real edge cases.</p>
+        <div class="actions">
+          <a class="btn btn-green" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/04_weekend_dpp_01.ipynb" target="_blank" rel="noopener">Open DPP #1 in Colab ↗</a>
+        </div>
+      </article>
+    </div>
+
+    <footer>
+      100% synthetic educational datasets — safe for public study and portfolio sharing.
+    </footer>
+  </div>
+</body>
+</html>
