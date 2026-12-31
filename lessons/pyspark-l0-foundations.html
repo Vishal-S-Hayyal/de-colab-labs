@@ -3,175 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PySpark L0 — Zero to First Working DataFrame</title>
+  <title>PySpark L0 — Distributed Execution, Lazy Evaluation &amp; DataFrames</title>
   <style>
     :root {
       color-scheme: dark;
       --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #263248;
-      --text: #e6edf7; --muted: #a3b1c6; --accent: #34d399; --accent-bg: rgba(16,185,129,.14);
-      --indigo: #939aff; --indigo-bg: rgba(99,102,241,.16); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.13);
-      --rose: #fb7185; --rose-bg: rgba(244,63,94,.13);
+      --text: #e6edf7; --muted: #a3b1c6; --accent: #34d399; --accent-bg: rgba(16, 185, 129, 0.12);
+      --indigo: #939aff; --indigo-bg: rgba(99, 102, 241, 0.14);
+      --amber: #fbbf24; --amber-bg: rgba(245, 158, 11, 0.11);
+      --rose: #fb7185; --rose-bg: rgba(244, 63, 94, 0.11);
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
     }
     body.light {
       color-scheme: light;
       --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
-      --text: #0f172a; --muted: #475569; --accent: #059669; --accent-bg: rgba(5,150,105,.1);
-      --indigo: #4f46e5; --indigo-bg: rgba(79,70,229,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
-      --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
+      --text: #0f172a; --muted: #475569; --accent: #047857; --accent-bg: rgba(4, 120, 87, 0.08);
+      --indigo: #4338ca; --indigo-bg: rgba(67, 56, 202, 0.08);
+      --amber: #b45309; --amber-bg: rgba(180, 83, 9, 0.08);
+      --rose: #be123c; --rose-bg: rgba(190, 18, 60, 0.07);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     button { font-family: inherit; color: var(--text); }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
-    nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
-    nav a { color: var(--indigo); text-decoration: none; font-weight: 600; }
-    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, background .15s, color .15s; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.72; -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 20px 18px 72px; }
+    nav.topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    nav.topbar a { color: var(--indigo); text-decoration: none; font-weight: 600; }
+    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: border-color 0.15s, background 0.15s, color 0.15s; }
     .btn:hover, .btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
     .btn code { background: transparent; border: none; padding: 0; color: inherit; font-size: 12px; }
     .btn-cta { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
-    .btn-cta:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); filter: brightness(1.1); }
-    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.25; }
-    h1 code, h2 code { font-size: 0.8em; vertical-align: middle; }
-    h2 { font-size: 1.18rem; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-    p, li { font-size: 14.5px; color: var(--muted); }
+    .btn-cta:hover { filter: brightness(1.08); }
+
+    header.article-head { margin: 28px 0 22px; }
+    .meta-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+    .badge { font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--border); }
+    h1 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); margin: 0 0 12px; line-height: 1.22; letter-spacing: -0.02em; }
+    .lead { font-size: 16px; color: var(--muted); margin: 0; line-height: 1.68; max-width: 78ch; }
+    .toc { margin: 20px 0 0; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+    .toc-title { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
+    .toc-links a { color: var(--text); text-decoration: none; border-bottom: 1px dashed var(--border); padding-bottom: 1px; }
+    .toc-links a:hover { color: var(--accent); border-color: var(--accent); }
+
+    h2 { font-size: 1.32rem; margin: 40px 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); letter-spacing: -0.01em; }
+    h3 { font-size: 1.02rem; margin: 20px 0 8px; color: var(--text); }
+    p { font-size: 15px; color: var(--muted); margin: 0 0 13px; max-width: 78ch; }
+    ul { margin: 0 0 14px; padding-left: 22px; max-width: 78ch; }
+    li { font-size: 14.5px; color: var(--muted); margin-bottom: 6px; }
     strong { color: var(--text); }
     code, pre { font-family: var(--mono); }
-    code { background: var(--card2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--text); }
-    pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 13px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 8px 0; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; }
-    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .box { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; color: var(--text); }
-    .badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
-    .trap { border: 1px solid var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
-    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text); }
-    th { background: var(--card2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; color: var(--text); }
+    code { background: var(--card2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.7px; color: var(--text); }
+    pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 12.6px; line-height: 1.55; color: var(--text); margin: 12px 0 16px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin: 16px 0; }
+    .card-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 10px; display: block; font-weight: 600; }
+    .callout { border: 1px solid var(--border); border-left: 4px solid var(--indigo); background: var(--card); border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px; color: var(--text); line-height: 1.62; }
+    .callout-rose { border-left-color: var(--rose); background: var(--rose-bg); border-color: var(--rose); }
+    .callout p { color: var(--text); margin: 6px 0 0; font-size: 14px; }
+    .callout p:first-child { margin-top: 0; }
+    .figure { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 18px 0; overflow-x: auto; }
+    .figure figcaption { font-size: 12.5px; color: var(--muted); margin-top: 10px; text-align: center; line-height: 1.5; }
+    .figure svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.3px; margin: 12px 0; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; color: var(--text); }
+    th { background: var(--card2); font-family: var(--mono); font-size: 11.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text); }
+    tbody tr:nth-child(even) td { background: rgba(148, 163, 184, 0.04); }
+    .tbl-wrap { overflow-x: auto; margin: 10px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .dag-node { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--border); font-family: var(--mono); font-size: 12px; background: var(--card2); color: var(--muted); }
     .dag-node.planned { border-style: solid; border-color: var(--indigo); color: var(--text); }
     .dag-node.run { border-style: solid; border-color: var(--accent); background: var(--accent-bg); color: var(--accent); font-weight: 700; }
-    .tbl-wrap { overflow-x: auto; }
+    .result-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 13px 15px; font-size: 13.8px; color: var(--text); margin-top: 8px; line-height: 1.6; }
+
+    details.qa { border: 1px solid var(--border); border-radius: 9px; background: var(--card2); padding: 11px 14px; margin-bottom: 9px; }
+    details.qa summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); list-style: none; }
+    details.qa summary::-webkit-details-marker { display: none; }
+    details.qa summary::before { content: "+  "; font-family: var(--mono); color: var(--accent); }
+    details.qa[open] summary::before { content: "−  "; }
+    details.qa .ans { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 13.8px; color: var(--muted); line-height: 1.6; }
+
+    .cta-box { margin-top: 36px; text-align: center; padding: 24px 20px; border: 1px solid var(--accent); background: var(--card); border-radius: 12px; }
+    .cta-box h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .cta-box p { margin: 0 auto 16px; font-size: 14.5px; }
   </style>
 </head>
 <body>
 <div class="wrap">
-  <nav>
+  <nav class="topbar">
     <a href="../index.html">← All Labs</a>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn" onclick="document.body.classList.toggle('light')">Light / Dark</button>
-      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Launch PySpark L0 Colab Lab ↗</a>
+      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Open PySpark L0 Colab Lab ↗</a>
     </div>
   </nav>
 
-  <header>
-    <div style="margin-top:18px;"><span class="badge">PySpark L0 • Zero to One • Read BEFORE Lab</span></div>
-    <h1>PySpark From Scratch: Think Like a Distributed SQL Engine</h1>
-    <p>Forget complex tuning for now. PySpark is simply <strong>writing SQL-style table pipelines in Python</strong> so Apache Spark can split huge tables across many machines. Once you picture <em>Driver → Executors → Partitions</em> and <em>Lazy Evaluation</em>, everything else clicks.</p>
+  <header class="article-head">
+    <div class="meta-strip">
+      <span class="badge">PySpark Foundations · Level 0</span>
+      <span>Apache Spark / DataFrame API</span>
+      <span>·</span>
+      <span>~9 min read</span>
+      <span>·</span>
+      <span>Concept Guide (No Lab Solutions)</span>
+    </div>
+    <h1>PySpark Architecture: Drivers, Executors, Lazy Evaluation, and DataFrames</h1>
+    <p class="lead">
+      PySpark exposes a Python API over Apache Spark's distributed JVM execution engine. Rather than processing a dataset sequentially inside one Python process, Spark divides data into partitions, compiles your declarative transformations into an optimized Directed Acyclic Graph (DAG), and schedules tasks across worker cores. Understanding that separation makes Spark performance, schemas, and debugging straightforward.
+    </p>
+    <nav class="toc" aria-label="Article sections">
+      <div class="toc-title">Contents</div>
+      <div class="toc-links">
+        <a href="#s1">1. Distributed Architecture</a>
+        <a href="#s2">2. Lazy Evaluation &amp; Catalyst</a>
+        <a href="#s3">3. SQL to DataFrame Reference</a>
+        <a href="#s4">4. Narrow vs. Wide Preview</a>
+        <a href="#s5">5. Common Pitfalls &amp; NULLs</a>
+        <a href="#s6">6. Starter Template &amp; Check</a>
+      </div>
+    </nav>
   </header>
 
-  <h2>1. The 3 Pieces of Spark (Kitchen Analogy)</h2>
-  <div class="grid3">
-    <div class="box">
-      <strong style="color:var(--indigo)">Driver = Head Chef</strong>
-      <p style="margin:6px 0 0;font-size:13px;">Reads your Python code, builds the recipe plan (DAG), assigns work, and collects tiny final answers. <em>Never</em> pull huge tables to Driver with <code>.collect()</code>!</p>
-    </div>
-    <div class="box">
-      <strong style="color:var(--accent)">Executors = Line Cooks</strong>
-      <p style="margin:6px 0 0;font-size:13px;">Worker JVMs that actually read, filter, and crunch slices of data in parallel across CPU cores.</p>
-    </div>
-    <div class="box">
-      <strong style="color:var(--amber)">Partition = 1 Prep Board</strong>
-      <p style="margin:6px 0 0;font-size:13px;">A chunk of rows from your table. <strong>1 Task processes 1 Partition</strong> on 1 core slot at a time.</p>
-    </div>
-  </div>
+  <h2 id="s1">1. How Spark Splits Work Across a Cluster</h2>
+  <p>
+    Every Spark application consists of two distinct roles coordinated by a cluster manager (or running locally in separate threads under <code>master("local[*]")</code> in Colab):
+  </p>
+  <ul>
+    <li><strong>Driver process:</strong> Hosts the <code>SparkSession</code>, reads your Python code, builds the logical execution plan, optimizes it through Catalyst, schedules tasks, and receives metadata or small aggregated outputs. Pulling a multi-gigabyte DataFrame onto the Driver via <code>.collect()</code> or <code>.toPandas()</code> exhausts Driver memory and terminates the job with an Out-Of-Memory (OOM) error.</li>
+    <li><strong>Executor processes:</strong> Long-lived worker JVMs launched on cluster nodes. Each Executor provides CPU core slots and RAM to store intermediate partitions and execute assigned tasks in parallel.</li>
+    <li><strong>Partitions and Tasks:</strong> A distributed DataFrame is divided into chunks of rows called <strong>partitions</strong>. Spark schedules work at the granularity of <strong>one task per partition</strong> on one available CPU core slot.</li>
+  </ul>
 
-  <h2>2. Interactive Lazy Evaluation Simulator</h2>
-  <p>Click each line of PySpark code in order. Watch whether Spark actually computes data — or just writes a sticky note on its <strong>DAG (recipe plan)</strong>!</p>
+  <figure class="figure">
+    <svg viewBox="0 0 810 238" role="img" aria-label="Apache Spark Driver, Cluster Manager, and Executors architecture diagram">
+      <defs>
+        <marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,1 L7,4 L0,7 Z" style="fill:var(--muted)" />
+        </marker>
+      </defs>
+      <!-- Driver -->
+      <rect x="18" y="34" width="218" height="150" rx="10" style="fill:var(--card2);stroke:var(--indigo);stroke-width:1.8" />
+      <text x="127" y="56" text-anchor="middle" style="fill:var(--indigo);font-size:11.5px;font-family:var(--mono);font-weight:700;">DRIVER PROGRAM (JVM)</text>
+      <rect x="34" y="68" width="186" height="32" rx="6" style="fill:var(--card);stroke:var(--border)" />
+      <text x="127" y="88" text-anchor="middle" style="fill:var(--text);font-size:11px;font-family:var(--mono);">SparkSession (Your Code)</text>
+      <rect x="34" y="108" width="186" height="32" rx="6" style="fill:var(--card);stroke:var(--border)" />
+      <text x="127" y="128" text-anchor="middle" style="fill:var(--text);font-size:11px;font-family:var(--mono);">Catalyst Optimizer + DAG</text>
+      <rect x="34" y="148" width="186" height="24" rx="5" style="fill:var(--rose-bg);stroke:var(--rose);stroke-width:1" />
+      <text x="127" y="164" text-anchor="middle" style="fill:var(--rose);font-size:9.8px;font-family:var(--mono);">Avoid .collect() on large data</text>
+
+      <!-- Cluster Manager -->
+      <rect x="284" y="76" width="144" height="66" rx="10" style="fill:var(--card2);stroke:var(--amber);stroke-width:1.5" />
+      <text x="356" y="104" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);font-weight:700;">CLUSTER MANAGER</text>
+      <text x="356" y="122" text-anchor="middle" style="fill:var(--muted);font-size:10px;">YARN / K8s / Databricks</text>
+      <text x="356" y="135" text-anchor="middle" style="fill:var(--muted);font-size:9.5px;">(allocates resources)</text>
+
+      <line x1="238" y1="109" x2="280" y2="109" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr2)" />
+      <line x1="430" y1="96" x2="482" y2="68" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr2)" />
+      <line x1="430" y1="122" x2="482" y2="152" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr2)" />
+
+      <!-- Executor 1 -->
+      <rect x="486" y="16" width="306" height="88" rx="10" style="fill:var(--card2);stroke:var(--accent);stroke-width:1.6" />
+      <text x="502" y="37" style="fill:var(--accent);font-size:11px;font-family:var(--mono);font-weight:700;">EXECUTOR 1 (Worker JVM)</text>
+      <rect x="502" y="48" width="130" height="44" rx="6" style="fill:var(--accent-bg);stroke:var(--accent);stroke-width:1" />
+      <text x="567" y="67" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">Core 1 · Task 1</text>
+      <text x="567" y="83" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">Partition 0 (rows)</text>
+      <rect x="646" y="48" width="130" height="44" rx="6" style="fill:var(--accent-bg);stroke:var(--accent);stroke-width:1" />
+      <text x="711" y="67" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">Core 2 · Task 2</text>
+      <text x="711" y="83" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">Partition 1 (rows)</text>
+
+      <!-- Executor 2 -->
+      <rect x="486" y="116" width="306" height="88" rx="10" style="fill:var(--card2);stroke:var(--accent);stroke-width:1.6" />
+      <text x="502" y="137" style="fill:var(--accent);font-size:11px;font-family:var(--mono);font-weight:700;">EXECUTOR 2 (Worker JVM)</text>
+      <rect x="502" y="148" width="130" height="44" rx="6" style="fill:var(--accent-bg);stroke:var(--accent);stroke-width:1" />
+      <text x="567" y="167" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">Core 1 · Task 3</text>
+      <text x="567" y="183" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">Partition 2 (rows)</text>
+      <rect x="646" y="148" width="130" height="44" rx="6" style="fill:var(--accent-bg);stroke:var(--accent);stroke-width:1" />
+      <text x="711" y="167" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">Core 2 · Task 4</text>
+      <text x="711" y="183" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">Partition 3 (rows)</text>
+
+      <!-- Bottom caption note -->
+      <text x="405" y="226" text-anchor="middle" style="fill:var(--muted);font-size:10.4px;font-family:var(--mono);">In Colab local[*], Driver &amp; Executor share one VM using all CPU cores</text>
+    </svg>
+    <figcaption>Figure 1. High-level Spark cluster architecture. The Driver plans and coordinates; Executors perform parallel computation over data partitions.</figcaption>
+  </figure>
+
+  <h2 id="s2">2. Lazy Evaluation and the Catalyst Optimizer</h2>
+  <p>
+    Spark classifies every DataFrame operation into one of two categories: <strong>Transformations</strong> (such as <code>select</code>, <code>filter</code>, <code>withColumn</code>, <code>join</code>, and <code>groupBy</code>) and <strong>Actions</strong> (such as <code>show</code>, <code>count</code>, <code>collect</code>, and <code>write</code>).
+  </p>
+  <p>
+    Transformations are <strong>lazy</strong>: calling them does not immediately read rows or execute compute. Instead, Spark appends a node to an internal logical plan. Only when an <strong>Action</strong> is invoked does the <strong>Catalyst Optimizer</strong> analyze the complete graph, rearrange steps (for example, pushing a selective <code>filter</code> ahead of a heavy expression and dropping unused columns during Parquet reads), and launch a physical Spark Job.
+  </p>
+
   <div class="card">
+    <span class="card-label">Interactive Execution Simulator · Transformations vs. Actions</span>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;" id="dag-row"></div>
-    <div class="controls" style="margin-top:12px;">
-      <button class="btn" onclick="stepDag(1)">1. read.csv()</button>
-      <button class="btn" onclick="stepDag(2)">2. .filter(amt &gt; 0)</button>
-      <button class="btn" onclick="stepDag(3)">3. .withColumn('tax')</button>
-      <button class="btn" style="border-color:var(--accent);color:var(--accent);" onclick="stepDag(4)">4. .show()  ⚡ ACTION!</button>
+    <div class="controls">
+      <button class="btn" onclick="stepDag(1)">1. read.parquet()</button>
+      <button class="btn" onclick="stepDag(2)">2. .filter(amount &gt; 0)</button>
+      <button class="btn" onclick="stepDag(3)">3. .withColumn('tax', ...)</button>
+      <button class="btn btn-cta" onclick="stepDag(4)">4. .count()  [Action]</button>
       <button class="btn" onclick="stepDag(0)">Reset</button>
     </div>
-    <div class="box" id="dag-msg" style="margin-top:8px;"></div>
+    <div class="result-box" id="dag-msg"></div>
   </div>
 
-  <h2>3. You Already Know PySpark — It's SQL in Python Clothing</h2>
-  <p>Use this Rosetta Stone while solving the Colab lab:</p>
+  <p>
+    Lazy evaluation provides two major engineering advantages: first, Spark eliminates redundant I/O and computation across chained steps (a <code>filter</code> written after three <code>withColumn</code> calls can still be pushed down to the file reader if it only references source columns). Second, Spark checks column names and types before spending cluster compute on an execution pass.
+  </p>
+
+  <h2 id="s3">3. SQL to PySpark DataFrame API Reference</h2>
+  <p>
+    The PySpark DataFrame API and Spark SQL compile through the <strong>same Catalyst Optimizer</strong> and generate equivalent execution plans. Engineers choose between them based on modularity and readability: SQL excels for complex joins and window analytics, while the DataFrame API excels for reusable Python functions, parameterization, and unit testing.
+  </p>
+
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>SQL You Already Know</th><th>PySpark DataFrame API</th><th>Lazy?</th></tr></thead>
+      <thead>
+        <tr>
+          <th style="width:32%;">ANSI / Spark SQL</th>
+          <th style="width:45%;">PySpark DataFrame API</th>
+          <th style="width:23%;">Execution Type</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><td><code>SELECT id, amount FROM orders</code></td><td><code>df.select("id", "amount")</code></td><td>Yes (Transformation)</td></tr>
-        <tr><td><code>WHERE amount &gt; 100 AND city = 'BLR'</code></td><td><code>df.filter((F.col("amount") &gt; 100) &amp; (F.col("city") == "BLR"))</code></td><td>Yes (Transformation)</td></tr>
-        <tr><td><code>SELECT *, amount * 0.18 AS tax</code></td><td><code>df.withColumn("tax", F.col("amount") * 0.18)</code></td><td>Yes (Transformation)</td></tr>
-        <tr><td><code>CASE WHEN x &gt; 0 THEN 'ok' ELSE 'bad' END</code></td><td><code>F.when(F.col("x") &gt; 0, "ok").otherwise("bad")</code></td><td>Expression inside <code>withColumn</code></td></tr>
-        <tr><td><code>GROUP BY city ... SUM(amount)</code></td><td><code>df.groupBy("city").agg(F.sum("amount").alias("rev"))</code></td><td>Yes (<strong>Wide</strong> shuffle!)</td></tr>
-        <tr><td><code>SELECT * FROM t LIMIT 5</code></td><td><code>df.show(5)</code> / <code>df.count()</code> / <code>df.write...</code></td><td><strong>NO — ACTION!</strong> Runs job</td></tr>
+        <tr><td><code>SELECT id, amount FROM orders</code></td><td><code>df.select("id", "amount")</code></td><td>Transformation (Narrow)</td></tr>
+        <tr><td><code>WHERE amount &gt; 100 AND city = 'BLR'</code></td><td><code>df.filter((F.col("amount") &gt; 100) &amp; (F.col("city") == "BLR"))</code></td><td>Transformation (Narrow)</td></tr>
+        <tr><td><code>SELECT *, amount * 0.18 AS tax</code></td><td><code>df.withColumn("tax", F.col("amount") * 0.18)</code></td><td>Transformation (Narrow)</td></tr>
+        <tr><td><code>CASE WHEN x &gt; 0 THEN 'ok' ELSE 'bad' END</code></td><td><code>F.when(F.col("x") &gt; 0, "ok").otherwise("bad")</code></td><td>Column expression</td></tr>
+        <tr><td><code>GROUP BY city ... SUM(amount)</code></td><td><code>df.groupBy("city").agg(F.sum("amount").alias("rev"))</code></td><td>Transformation (<strong>Wide</strong>)</td></tr>
+        <tr><td><code>LIMIT 5</code> / materialization</td><td><code>df.show(5)</code> / <code>df.count()</code> / <code>df.write...</code></td><td><strong>Action</strong> (Triggers Job)</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h2>4. Top 4 Beginner PySpark Syntax Traps</h2>
-  <div class="trap">
-    <ul style="margin:0;padding-left:18px;color:var(--text);">
-      <li><strong>Use <code>&amp;</code> and <code>|</code>, NOT <code>and</code> / <code>or</code></strong> — and wrap every condition in parentheses: <code>(F.col("a") &gt; 1) &amp; (F.col("b") == 2)</code>.</li>
-      <li><strong>DataFrames are immutable!</strong> Writing <code>df.filter(...)</code> alone throws the result away unless you assign it: <code>df2 = df.filter(...)</code>.</li>
-      <li><strong><code>inferSchema=True</code> reads data twice</strong> and guesses wrong types (e.g., phone numbers as ints, leading zeros lost). Always prefer explicit <code>StructType</code> or DDL strings in production!</li>
-      <li><strong><code>!=</code> drops NULLs just like SQL!</strong> For null-safe equality in filters/joins, use <code>F.col("a").isNull()</code>, <code>isNotNull()</code>, or <code>eqNullSafe()</code>.</li>
+  <h2 id="s4">4. Narrow vs. Wide Transformations (Stage Boundary Preview)</h2>
+  <p>
+    Not every transformation carries the same runtime cost. When each output partition depends on only <strong>one</strong> input partition (such as <code>filter</code> or <code>withColumn</code>), Spark processes rows inside the same memory stream—a <strong>narrow transformation</strong>. When matching keys must be gathered across partitions (such as <code>groupBy</code> or non-broadcast <code>join</code>), Spark must write intermediate data to disk and transfer it over the network—a <strong>wide transformation (shuffle)</strong> that creates a new Stage boundary.
+  </p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 800 156" role="img" aria-label="Comparison between narrow transformation and wide transformation shuffle">
+      <!-- Narrow -->
+      <rect x="14" y="14" width="368" height="128" rx="10" style="fill:var(--card2);stroke:var(--accent);stroke-width:1.4" />
+      <text x="30" y="36" style="fill:var(--accent);font-size:11px;font-family:var(--mono);font-weight:700;">NARROW (NO SHUFFLE · SAME STAGE)</text>
+      <rect x="42" y="54" width="102" height="24" rx="5" style="fill:var(--card);stroke:var(--border)" /><text x="93" y="70" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Part 0</text>
+      <rect x="42" y="88" width="102" height="24" rx="5" style="fill:var(--card);stroke:var(--border)" /><text x="93" y="104" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Part 1</text>
+      <line x1="146" y1="66" x2="236" y2="66" style="stroke:var(--accent);stroke-width:1.8" />
+      <line x1="146" y1="100" x2="236" y2="100" style="stroke:var(--accent);stroke-width:1.8" />
+      <rect x="240" y="54" width="110" height="24" rx="5" style="fill:var(--accent-bg);stroke:var(--accent)" /><text x="295" y="70" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Out Part 0</text>
+      <rect x="240" y="88" width="110" height="24" rx="5" style="fill:var(--accent-bg);stroke:var(--accent)" /><text x="295" y="104" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Out Part 1</text>
+      <text x="198" y="130" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">select, filter, withColumn, drop</text>
+
+      <!-- Wide -->
+      <rect x="414" y="14" width="372" height="128" rx="10" style="fill:var(--card2);stroke:var(--amber);stroke-width:1.4" />
+      <text x="430" y="36" style="fill:var(--amber);font-size:11px;font-family:var(--mono);font-weight:700;">WIDE (SHUFFLE · NEW STAGE BOUNDARY)</text>
+      <rect x="442" y="54" width="102" height="24" rx="5" style="fill:var(--card);stroke:var(--border)" /><text x="493" y="70" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Part 0</text>
+      <rect x="442" y="88" width="102" height="24" rx="5" style="fill:var(--card);stroke:var(--border)" /><text x="493" y="104" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Part 1</text>
+      <line x1="546" y1="66" x2="636" y2="66" style="stroke:var(--amber);stroke-width:1.5" />
+      <line x1="546" y1="66" x2="636" y2="100" style="stroke:var(--amber);stroke-width:1.5;stroke-dasharray:3,2" />
+      <line x1="546" y1="100" x2="636" y2="66" style="stroke:var(--amber);stroke-width:1.5;stroke-dasharray:3,2" />
+      <line x1="546" y1="100" x2="636" y2="100" style="stroke:var(--amber);stroke-width:1.5" />
+      <rect x="640" y="54" width="114" height="24" rx="5" style="fill:var(--amber-bg);stroke:var(--amber)" /><text x="697" y="70" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Keys A–M</text>
+      <rect x="640" y="88" width="114" height="24" rx="5" style="fill:var(--amber-bg);stroke:var(--amber)" /><text x="697" y="104" text-anchor="middle" style="fill:var(--text);font-size:10px;font-family:var(--mono);">Keys N–Z</text>
+      <text x="600" y="130" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">groupBy, join, distinct, orderBy, repartition</text>
+    </svg>
+    <figcaption>Figure 2. Narrow operations stay pipelined inside one Stage; wide operations trigger disk/network shuffles across Executors.</figcaption>
+  </figure>
+
+  <h2 id="s5">5. Common Beginner Pitfalls &amp; <code>NULL</code> Semantics</h2>
+  <div class="callout callout-rose">
+    <p><strong>Four Bugs That Account for Most Early PySpark Failures:</strong></p>
+    <ul style="margin:8px 0 0;color:var(--text);">
+      <li><strong>Boolean operators and precedence:</strong> Combine Column conditions with bitwise <code>&amp;</code> and <code>|</code> (never Python's <code>and</code> / <code>or</code>), and wrap each condition in parentheses because <code>&amp;</code> binds tighter than comparison operators: <code>(F.col("a") &gt; 1) &amp; (F.col("b") == 2)</code>.</li>
+      <li><strong>DataFrame immutability:</strong> DataFrames cannot be mutated in place. Calling <code>df.filter(...)</code> without reassigning the result (<code>df_clean = df.filter(...)</code>) discards the transformation immediately.</li>
+      <li><strong><code>inferSchema=True</code> cost and type drift:</strong> Schema inference triggers an extra full scan over raw CSV/JSON files and can misclassify identifiers (e.g., stripping leading zeros from postal codes or phones). Production pipelines define explicit <code>StructType</code> or DDL schemas.</li>
+      <li><strong><code>NULL</code> behavior in filters and aggregations:</strong> Just like SQL, <code>F.col("status") != "FAILED"</code> drops <code>NULL</code> rows. Use <code>.isNull()</code>, <code>.isNotNull()</code>, or <code>.eqNullSafe()</code>. Inside <code>groupBy().agg()</code>, most aggregates ignore <code>NULL</code> values—<code>F.count("*")</code> counts all rows while <code>F.count("col")</code> counts non-<code>NULL</code> entries.</li>
     </ul>
   </div>
 
-  <h2>5. Your First SparkSession Template (Runs in Colab!)</h2>
+  <h2 id="s6">6. Annotated <code>SparkSession</code> Starter Template &amp; Self-Check</h2>
+  <p>The snippet below initializes a local Spark session in Colab using explicit typing via <code>StructType</code>:</p>
   <pre>from pyspark.sql import SparkSession, functions as F
-from pyspark.sql.types import StructType, StructField, StringType, IntegerType, DoubleType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType
 
 spark = (
     SparkSession.builder
     .appName("pyspark-l0-lab")
-    .master("local[*]")  # uses all CPU cores in Colab!
+    .master("local[*]")  # Uses all available CPU cores inside the Colab VM
     .getOrCreate()
 )
 
+# Explicit schema avoids an extra inference pass and prevents silent type drift
 schema = StructType([
-    StructField("order_id", StringType(), False),
-    StructField("amount", DoubleType(), True),
+    StructField("order_id", StringType(), nullable=False),
+    StructField("amount", DoubleType(), nullable=True),
 ])
+
 df = spark.createDataFrame([("O1", 250.0), ("O2", None)], schema=schema)
 df.printSchema()</pre>
 
-  <div class="card" style="text-align:center;border-color:var(--accent);">
-    <h3 style="margin-top:0;">Ready for your first real PySpark notebook?</h3>
-    <p style="margin-bottom:12px;">Zero local setup — runs straight inside Google Colab with 6 concept + coding drills and auto-grading asserts.</p>
+  <h3>Conceptual Self-Check</h3>
+  <details class="qa">
+    <summary>1. Why does Spark wait until an Action is called before executing transformations?</summary>
+    <div class="ans">Lazy evaluation lets the Catalyst Optimizer inspect the full pipeline before scanning disk. It can reorder filters ahead of expensive computations (predicate pushdown), prune unused columns, and fuse narrow steps into a single pass—reducing both I/O and execution time.</div>
+  </details>
+  <details class="qa">
+    <summary>2. What is the practical risk of calling <code>df.collect()</code> inside a production Spark job?</summary>
+    <div class="ans"><code>.collect()</code> transfers every partition from all Executors over the network into the single Driver JVM's memory. On large datasets, it stalls the job and typically causes a Driver Out-Of-Memory crash. Write large outputs to storage (<code>.write</code>) or aggregate first before collecting small summaries.</div>
+  </details>
+  <details class="qa">
+    <summary>3. Why is <code>inferSchema=True</code> discouraged for production CSV/JSON ingestion?</summary>
+    <div class="ans">It requires Spark to perform an additional pass over input files to guess column types, increasing latency and cost. Worse, small samples or unexpected values can shift inferred types between daily runs (for instance, turning a string ID into an integer or dropping leading zeros).</div>
+  </details>
+  <details class="qa">
+    <summary>4. How does <code>F.count("*")</code> differ from <code>F.count("email")</code> inside <code>df.groupBy("city").agg(...)</code>?</summary>
+    <div class="ans"><code>F.count("*")</code> counts every row assigned to the group regardless of <code>NULL</code> values. <code>F.count("email")</code> counts only rows where <code>email</code> is non-<code>NULL</code>.</div>
+  </details>
+
+  <div class="cta-box">
+    <h3>Next Step: Practice in the PySpark L0 Lab</h3>
+    <p>Run the notebook inside Google Colab to complete six progressive drills with automated assertions—no local Spark installation required.</p>
     <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/02_pyspark_l0_lab.ipynb" target="_blank" rel="noopener">Open 02_pyspark_l0_lab.ipynb in Google Colab ↗</a>
   </div>
 </div>
 
 <script>
   const DAG_STEPS = [
-    ["Read CSV", "Transformation — records plan node only."],
-    ["Filter", "Transformation — pushes filter down near the read (Catalyst!). Still 0 bytes processed."],
-    ["WithColumn", "Transformation — adds tax expression to DAG. Still 0 jobs triggered!"],
-    ["Show / Action", "ACTION! Driver compiles the whole DAG, sends tasks to Executors, executes once, and returns rows."]
+    ["read.parquet()", "Transformation · records metadata source"],
+    [".filter(amount > 0)", "Transformation · pushdown candidate"],
+    [".withColumn('tax')", "Transformation · adds expression"],
+    [".count() [Action]", "Action · compiles & executes DAG"]
   ];
   function stepDag(stage) {
     document.getElementById('dag-row').innerHTML = DAG_STEPS.map(([label], i) => {
       let cls = "dag-node";
       if (stage === 4) cls += " run";
       else if (i < stage) cls += " planned";
-      return `<div class="${cls}">${label}</div>${i<3?'<span style="color:var(--muted)">→</span>':''}`;
+      return `<div class="${cls}">${label}</div>${i < 3 ? '<span style="color:var(--muted)">→</span>' : ''}`;
     }).join('');
     const msgs = [
-      "Click step 1 to start building a lazy PySpark pipeline.",
-      "<strong>Jobs triggered: 0.</strong> Spark only checked the file metadata/schema — no rows processed yet!",
-      "<strong>Jobs triggered: 0.</strong> Spark added Filter to the DAG recipe.",
-      "<strong>Jobs triggered: 0.</strong> Spark added WithColumn to the DAG recipe. Notice how you can catch syntax bugs before paying compute!",
-      "<strong style='color:var(--accent)'>Jobs triggered: 1!</strong> Because Spark waited, it optimized Read + Filter + WithColumn together in one single pass!"
+      "Select step 1 to trace how Spark constructs a logical plan before allocating compute.",
+      "<strong>Jobs triggered: 0.</strong> Spark reads file metadata/schema to validate column existence. No data rows are processed yet.",
+      "<strong>Jobs triggered: 0.</strong> The filter predicate is recorded in the logical plan and marked eligible for pushdown to the Parquet reader.",
+      "<strong>Jobs triggered: 0.</strong> The derived column expression is appended to the plan. Note that column-name errors fail fast during analysis without scanning data.",
+      "<strong style='color:var(--accent)'>Jobs triggered: 1.</strong> Invoking <code>.count()</code> forces compilation through Catalyst. Spark reads only the columns required by <code>amount &gt; 0</code> and completes the pipeline in a single stage (skipping unused <code>tax</code> calculation!)."
     ];
     document.getElementById('dag-msg').innerHTML = msgs[stage];
   }
