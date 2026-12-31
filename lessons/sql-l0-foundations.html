@@ -3,229 +3,707 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SQL L0 — Types, NULLs, Joins, Strings &amp; Dates</title>
+  <title>SQL L0 — Execution Order, Data Types, NULL Semantics &amp; Joins</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0b0f17; --card: #121826; --card2: #0f1522; --border: #263248;
-      --text: #e6edf7; --muted: #a3b1c6; --accent: #939aff; --accent-bg: rgba(99,102,241,.16);
-      --green: #34d399; --green-bg: rgba(16,185,129,.14); --amber: #fbbf24; --amber-bg: rgba(245,158,11,.13);
-      --rose: #fb7185; --rose-bg: rgba(244,63,94,.13);
+      --bg: #0b0f17;
+      --card: #121826;
+      --card2: #0f1522;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #a3b1c6;
+      --accent: #939aff;
+      --accent-bg: rgba(99, 102, 241, 0.14);
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.11);
+      --rose: #fb7185;
+      --rose-bg: rgba(244, 63, 94, 0.11);
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, sans-serif;
     }
     body.light {
       color-scheme: light;
-      --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --border: #cbd5e1;
-      --text: #0f172a; --muted: #475569; --accent: #4f46e5; --accent-bg: rgba(79,70,229,.1);
-      --green: #059669; --green-bg: rgba(5,150,105,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.1);
-      --rose: #e11d48; --rose-bg: rgba(225,29,72,.08);
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --card2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #4338ca;
+      --accent-bg: rgba(67, 56, 202, 0.08);
+      --green: #047857;
+      --green-bg: rgba(4, 120, 87, 0.08);
+      --amber: #b45309;
+      --amber-bg: rgba(180, 83, 9, 0.08);
+      --rose: #be123c;
+      --rose-bg: rgba(190, 18, 60, 0.07);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     button { font-family: inherit; color: var(--text); }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.6; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
-    nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
-    nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
-    .btn { font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, background .15s, color .15s; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 20px 18px 72px; }
+    nav.topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    nav.topbar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .btn {
+      font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+      gap: 6px; transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
     .btn:hover, .btn.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
     .btn code { background: transparent; border: none; padding: 0; color: inherit; font-size: 12px; }
     .btn-cta { background: var(--green-bg); border-color: var(--green); color: var(--green); }
-    .btn-cta:hover { background: var(--green-bg); border-color: var(--green); color: var(--green); filter: brightness(1.1); }
-    h1 { font-size: clamp(1.45rem, 3vw, 1.95rem); margin: 22px 0 8px; line-height: 1.25; }
-    h1 code, h2 code { font-size: 0.8em; vertical-align: middle; }
-    h2 { font-size: 1.18rem; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-    h3 { font-size: .98rem; margin: 16px 0 6px; }
-    p, li { font-size: 14.5px; color: var(--muted); }
+    .btn-cta:hover { background: var(--green-bg); border-color: var(--green); color: var(--green); filter: brightness(1.08); }
+
+    header.article-head { margin: 28px 0 22px; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-bottom: 12px;
+    }
+    .badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; background: var(--accent-bg); color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    h1 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); margin: 0 0 12px; line-height: 1.22; letter-spacing: -0.02em; }
+    .lead { font-size: 16px; color: var(--muted); margin: 0; line-height: 1.68; max-width: 78ch; }
+    .toc {
+      margin: 20px 0 0; padding: 14px 16px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    .toc-title { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
+    .toc-links a { color: var(--text); text-decoration: none; border-bottom: 1px dashed var(--border); padding-bottom: 1px; }
+    .toc-links a:hover { color: var(--accent); border-color: var(--accent); }
+
+    h2 {
+      font-size: 1.32rem; margin: 40px 0 12px; padding-bottom: 7px;
+      border-bottom: 1px solid var(--border); letter-spacing: -0.01em;
+    }
+    h3 { font-size: 1.02rem; margin: 20px 0 8px; color: var(--text); }
+    p { font-size: 15px; color: var(--muted); margin: 0 0 13px; max-width: 78ch; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; max-width: 78ch; }
+    li { font-size: 14.5px; color: var(--muted); margin-bottom: 6px; }
     strong { color: var(--text); }
     code, pre { font-family: var(--mono); }
-    code { background: var(--card2); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--text); }
-    pre { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 12.8px; line-height: 1.5; color: var(--text); margin: 10px 0; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 14px 0; }
-    .warn { border: 1px solid var(--amber); background: var(--amber-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
-    .trap { border: 1px solid var(--rose); background: var(--rose-bg); color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin: 12px 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
-    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text); }
-    th { background: var(--card2); color: var(--text); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+    code {
+      background: var(--card2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.7px; color: var(--text);
+    }
+    pre {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; overflow-x: auto; font-size: 12.7px; line-height: 1.55;
+      color: var(--text); margin: 12px 0 16px;
+    }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin: 16px 0; }
+    .card-label {
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 10px; display: block; font-weight: 600;
+    }
+    .callout {
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      background: var(--card); border-radius: 8px; padding: 14px 16px; margin: 16px 0;
+      font-size: 14px; color: var(--text); line-height: 1.62;
+    }
+    .callout-amber { border-left-color: var(--amber); background: var(--amber-bg); border-color: var(--amber); }
+    .callout-rose { border-left-color: var(--rose); background: var(--rose-bg); border-color: var(--rose); }
+    .callout-green { border-left-color: var(--green); background: var(--green-bg); border-color: var(--green); }
+    .callout p { color: var(--text); margin: 6px 0 0; font-size: 14px; }
+    .callout p:first-child { margin-top: 0; }
+
+    .figure {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin: 18px 0; overflow-x: auto;
+    }
+    .figure figcaption {
+      font-size: 12.5px; color: var(--muted); margin-top: 10px; text-align: center; line-height: 1.5;
+    }
+    .figure svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; color: var(--text); }
+    th {
+      background: var(--card2); color: var(--text); font-family: var(--mono);
+      font-size: 11.2px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    tbody tr:nth-child(even) td { background: rgba(148, 163, 184, 0.04); }
+    .tbl-wrap { overflow-x: auto; margin: 10px 0; }
+    .src-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .mini-tbl-wrap h4 { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mini-tbl-wrap table { margin: 0; font-size: 12px; }
+    .mini-tbl-wrap th, .mini-tbl-wrap td { padding: 5px 7px; }
+
     .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-    .exec-step { padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-family: var(--mono); font-size: 12px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .exec-step {
+      padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-family: var(--mono);
+      font-size: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
     .exec-step:hover { border-color: var(--accent); color: var(--accent); }
     .exec-step.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); font-weight: 700; }
-    .result-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 13.5px; color: var(--text); margin-top: 8px; }
-    .check-grid { display: grid; gap: 10px; }
-    .badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
-    .tbl-wrap { overflow-x: auto; }
+    .result-box {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 13px 15px; font-size: 13.8px; color: var(--text); margin-top: 8px; line-height: 1.6;
+    }
+    .clause-line { padding: 2px 6px; border-radius: 4px; display: block; transition: background 0.15s; }
+    .clause-line.hl { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+    .split-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+
+    details.qa {
+      border: 1px solid var(--border); border-radius: 9px; background: var(--card2);
+      padding: 11px 14px; margin-bottom: 9px;
+    }
+    details.qa summary {
+      cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); list-style: none;
+    }
+    details.qa summary::-webkit-details-marker { display: none; }
+    details.qa summary::before { content: "+  "; font-family: var(--mono); color: var(--accent); }
+    details.qa[open] summary::before { content: "−  "; }
+    details.qa .ans {
+      margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
+      font-size: 13.8px; color: var(--muted); line-height: 1.6;
+    }
+
+    .cta-box {
+      margin-top: 36px; text-align: center; padding: 24px 20px;
+      border: 1px solid var(--green); background: var(--card); border-radius: 12px;
+    }
+    .cta-box h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .cta-box p { margin: 0 auto 16px; font-size: 14.5px; }
   </style>
 </head>
 <body>
 <div class="wrap">
-  <nav>
+  <nav class="topbar">
     <a href="../index.html">← All Labs</a>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn" onclick="document.body.classList.toggle('light')">Light / Dark</button>
-      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Launch SQL L0 Colab Lab ↗</a>
+      <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Open SQL L0 Colab Lab ↗</a>
     </div>
   </nav>
 
-  <header>
-    <div style="margin-top:18px;"><span class="badge">SQL L0 • DuckDB / ANSI SQL • Read BEFORE Lab</span></div>
-    <h1>SQL Foundations That Actually Break Production Pipelines</h1>
-    <p>Skip textbook fluff. Almost every junior DE SQL bug comes from <strong>4 invisible traps</strong>: SQL execution order, three-valued <code>NULL</code> logic, <code>LEFT JOIN</code> + <code>WHERE</code> silencing unmatched rows, and <strong>many-to-many join fan-out</strong> inflating sums. Read carefully — no lab answers are spoiled here.</p>
+  <header class="article-head">
+    <div class="meta-strip">
+      <span class="badge">SQL Foundations · Level 0</span>
+      <span>ANSI SQL / DuckDB</span>
+      <span>·</span>
+      <span>~10 min read</span>
+      <span>·</span>
+      <span>Concept Guide (No Lab Solutions)</span>
+    </div>
+    <h1>SQL Execution Semantics: Types, Three-Valued <code>NULL</code> Logic, and Join Correctness</h1>
+    <p class="lead">
+      Most silent data defects in analytical pipelines do not throw syntax errors. They execute cleanly, turn green in an orchestrator, and publish subtly wrong numbers. This guide explains the four foundational mechanisms that determine what a SQL query actually computes—logical execution order, numeric and temporal typing, three-valued <code>NULL</code> logic, and join cardinality—so you can reason about correctness before writing a query.
+    </p>
+    <nav class="toc" aria-label="Article sections">
+      <div class="toc-title">Contents</div>
+      <div class="toc-links">
+        <a href="#s1">1. Logical Execution Order</a>
+        <a href="#s2">2. Data Types &amp; Safe Casting</a>
+        <a href="#s3">3. Three-Valued NULL Logic</a>
+        <a href="#s4">4. Join Semantics &amp; Fan-Out</a>
+        <a href="#s5">5. String &amp; Date Normalization</a>
+        <a href="#s6">6. Conceptual Self-Check</a>
+      </div>
+    </nav>
   </header>
 
-  <h2>1. Logical Execution Order (Why Aliases Fail in <code>WHERE</code>)</h2>
-  <p>You <em>write</em> SQL starting with <code>SELECT</code>, but the engine runs it in a totally different order. Click each step to see what exists at that moment:</p>
+  <h2 id="s1">1. Logical Execution Order</h2>
+  <p>
+    SQL is a declarative language: a query specifies the shape of the desired output rather than the step-by-step algorithm to produce it. Because the syntax begins with <code>SELECT</code>, engineers often assume columns and aliases defined there are available throughout the query. In reality, the SQL language standard defines a strict <strong>logical processing order</strong> that starts with the input relations and evaluates projections near the end.
+  </p>
+  <p>
+    Note that a query optimizer is free to reorder physical operations (for example, pushing a selective filter down to the file scan) as long as the logical result remains identical. Logical execution order tells you <em>which identifiers are in scope</em> and <em>which rows are visible</em> at each clause.
+  </p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 820 198" role="img" aria-label="SQL written order versus logical execution pipeline">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,1 L7,4 L0,7 Z" style="fill:var(--muted)" />
+        </marker>
+      </defs>
+      <!-- Top row: Stages 1-4 -->
+      <text x="16" y="20" style="fill:var(--muted);font-size:11px;font-family:var(--mono);font-weight:600;letter-spacing:0.06em;">LOGICAL EXECUTION PIPELINE (SCOPE &amp; VISIBILITY)</text>
+
+      <rect x="16" y="34" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--accent);stroke-width:1.6" />
+      <text x="28" y="55" style="fill:var(--accent);font-size:11px;font-family:var(--mono);font-weight:700;">1. FROM / JOIN</text>
+      <text x="28" y="73" style="fill:var(--text);font-size:11.5px;">Assemble input relations</text>
+      <text x="28" y="86" style="fill:var(--muted);font-size:10px;">Cardinality changes here</text>
+
+      <line x1="194" y1="63" x2="216" y2="63" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="220" y="34" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--rose);stroke-width:1.5" />
+      <text x="232" y="55" style="fill:var(--rose);font-size:11px;font-family:var(--mono);font-weight:700;">2. WHERE</text>
+      <text x="232" y="73" style="fill:var(--text);font-size:11.5px;">Filter individual rows</text>
+      <text x="232" y="86" style="fill:var(--muted);font-size:10px;">No SELECT aliases / aggregates</text>
+
+      <line x1="398" y1="63" x2="420" y2="63" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="424" y="34" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--border);stroke-width:1.4" />
+      <text x="436" y="55" style="fill:var(--text);font-size:11px;font-family:var(--mono);font-weight:700;">3. GROUP BY</text>
+      <text x="436" y="73" style="fill:var(--text);font-size:11.5px;">Bucket rows by key</text>
+      <text x="436" y="86" style="fill:var(--muted);font-size:10px;">NULLs form one group</text>
+
+      <line x1="602" y1="63" x2="624" y2="63" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="628" y="34" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--amber);stroke-width:1.5" />
+      <text x="640" y="55" style="fill:var(--amber);font-size:11px;font-family:var(--mono);font-weight:700;">4. HAVING</text>
+      <text x="640" y="73" style="fill:var(--text);font-size:11.5px;">Filter aggregated groups</text>
+      <text x="640" y="86" style="fill:var(--muted);font-size:10px;">Aggregates valid here</text>
+
+      <!-- Connector down -->
+      <path d="M716,94 L716,112 L104,112 L104,124" style="fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4,3" marker-end="url(#arr)" />
+
+      <!-- Bottom row: Stages 5-8 -->
+      <rect x="16" y="128" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--green);stroke-width:1.6" />
+      <text x="28" y="149" style="fill:var(--green);font-size:11px;font-family:var(--mono);font-weight:700;">5. SELECT</text>
+      <text x="28" y="167" style="fill:var(--text);font-size:11.5px;">Project &amp; compute aliases</text>
+      <text x="28" y="180" style="fill:var(--muted);font-size:10px;">Window funcs run here</text>
+
+      <line x1="194" y1="157" x2="216" y2="157" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="220" y="128" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--border);stroke-width:1.4" />
+      <text x="232" y="149" style="fill:var(--text);font-size:11px;font-family:var(--mono);font-weight:700;">6. DISTINCT</text>
+      <text x="232" y="167" style="fill:var(--text);font-size:11.5px;">Eliminate duplicate rows</text>
+      <text x="232" y="180" style="fill:var(--muted);font-size:10px;">Avoid masking bad joins</text>
+
+      <line x1="398" y1="157" x2="420" y2="157" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="424" y="128" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--border);stroke-width:1.4" />
+      <text x="436" y="149" style="fill:var(--text);font-size:11px;font-family:var(--mono);font-weight:700;">7. ORDER BY</text>
+      <text x="436" y="167" style="fill:var(--text);font-size:11.5px;">Sort final result rows</text>
+      <text x="436" y="180" style="fill:var(--muted);font-size:10px;">SELECT aliases in scope</text>
+
+      <line x1="602" y1="157" x2="624" y2="157" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#arr)" />
+
+      <rect x="628" y="128" width="176" height="58" rx="8" style="fill:var(--card2);stroke:var(--border);stroke-width:1.4" />
+      <text x="640" y="149" style="fill:var(--text);font-size:11px;font-family:var(--mono);font-weight:700;">8. LIMIT / OFFSET</text>
+      <text x="640" y="167" style="fill:var(--text);font-size:11.5px;">Slice final output size</text>
+      <text x="640" y="180" style="fill:var(--muted);font-size:10px;">Needs deterministic sort</text>
+    </svg>
+    <figcaption>Figure 1. Logical evaluation sequence defined by the SQL model. Because <code>WHERE</code> executes at step 2 and <code>SELECT</code> at step 5, referencing a computed alias in <code>WHERE</code> fails in strict ANSI SQL.</figcaption>
+  </figure>
+
   <div class="card">
+    <span class="card-label">Interactive Clause Trace · Click Each Phase</span>
     <div class="pill-row" id="exec-steps"></div>
-    <div class="result-box" id="exec-detail"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start;">
+      <pre id="exec-query" style="margin:0;font-size:11.6px;line-height:1.6;"></pre>
+      <div class="result-box" id="exec-detail" style="margin-top:0;"></div>
+    </div>
   </div>
 
-  <h2>2. Data Types &amp; Silent Cast Bugs</h2>
+  <p>
+    A practical consequence of this sequence is the distinction between <code>WHERE</code> and <code>HAVING</code>. Always place row-level predicates (such as a date range or status filter) in <code>WHERE</code> so the engine discards irrelevant records <em>before</em> allocating memory for grouping. Reserve <code>HAVING</code> exclusively for conditions that depend on an aggregate value such as <code>SUM(net_amount) &gt; 500</code> or <code>COUNT(*) &gt;= 2</code>. Note that dialects such as DuckDB and Snowflake allow referencing <code>SELECT</code> aliases inside <code>GROUP BY</code> or <code>WHERE</code> as a convenience, but relying on that behavior reduces query portability across engines like SQL Server and PostgreSQL.
+  </p>
+
+  <h2 id="s2">2. Data Types, Precision, and Safe Casting</h2>
+  <p>
+    In analytical SQL, implicit type conversions frequently behave differently across database engines. Code that passes unit tests in one warehouse can silently truncate revenue, mis-sort timestamps, or terminate a scheduled batch when migrated to another runtime. Explicit typing keeps transformations predictable.
+  </p>
+
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>Type</th><th>Production Trap</th><th>Safe Pattern (DuckDB / ANSI)</th></tr></thead>
+      <thead>
+        <tr>
+          <th style="width:22%;">Risk Area</th>
+          <th style="width:39%;">Failure Mode Across Engines</th>
+          <th style="width:39%;">Defensive ANSI / DuckDB Pattern</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><td><code>INTEGER / INTEGER</code></td><td>In SQL Server &amp; Postgres, <code>5 / 2 = 2</code> (truncation!). DuckDB returns <code>2.5</code> — don't rely on engine defaults!</td><td>Always write <code>5 * 1.0 / 2</code> or <code>CAST(a AS DOUBLE) / NULLIF(b, 0)</code>.</td></tr>
-        <tr><td><code>DECIMAL(p, s)</code> vs <code>DOUBLE</code></td><td>Floating-point rounding drift breaks financial reconciliation (<code>0.1 + 0.2 != 0.3</code>).</td><td>Store money as <code>DECIMAL(12, 2)</code> or integer paise/cents.</td></tr>
-        <tr><td><code>VARCHAR</code> dates</td><td>String sort breaks <code>'02-01-2026'</code> vs <code>'15-01-2026'</code>; malformed rows crash pipelines.</td><td>Parse cleanly with <code>TRY_CAST(col AS DATE)</code> or <code>strptime()</code>.</td></tr>
-        <tr><td>Divide by zero</td><td>Single row with <code>0</code> crashes the entire daily batch job.</td><td>Wrap denominator in <code>NULLIF(denom, 0)</code> → returns <code>NULL</code> instead of throwing.</td></tr>
+        <tr>
+          <td><strong>Integer division</strong><br><code>INTEGER / INTEGER</code></td>
+          <td>SQL Server and PostgreSQL perform truncating integer division (<code>5 / 2 = 2</code>), whereas DuckDB returns <code>2.5</code>. Percentages like <code>paid / total</code> silently collapse to <code>0</code> when left as integers.</td>
+          <td>Promote at least one operand explicitly before dividing: <code>CAST(a AS DOUBLE) / NULLIF(b, 0)</code> or <code>a * 1.0 / NULLIF(b, 0)</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Currency precision</strong><br><code>DOUBLE</code> vs <code>DECIMAL</code></td>
+          <td>IEEE-754 binary floating-point types cannot represent base-10 fractions such as <code>0.1</code> or <code>0.2</code> exactly. Aggregating millions of rows accumulates rounding drift that fails finance reconciliation checks.</td>
+          <td>Store monetary columns as exact fixed-point <code>DECIMAL(12, 2)</code> (or integer minor units such as paise/cents).</td>
+        </tr>
+        <tr>
+          <td><strong>String-encoded dates</strong><br><code>VARCHAR</code></td>
+          <td>Lexicographical ordering puts <code>'02-01-2026'</code> before <code>'15-01-2025'</code>. A single malformed source record causes strict <code>CAST(col AS DATE)</code> to abort the entire batch job.</td>
+          <td>Parse into typed <code>DATE</code>/<code>TIMESTAMP</code> at ingestion using <code>TRY_CAST</code> or explicit format parsing (<code>strptime</code>), routing failed rows to quarantine.</td>
+        </tr>
+        <tr>
+          <td><strong>Division by zero</strong></td>
+          <td>Ratios such as conversion rate or average order value fail abruptly if a single day or segment contains a denominator of <code>0</code>.</td>
+          <td>Wrap denominators in <code>NULLIF(denom, 0)</code>. The division cleanly yields <code>NULL</code>, which you can coalesce only where business logic warrants it.</td>
+        </tr>
       </tbody>
     </table>
   </div>
 
-  <h2>3. Interactive 3-Valued <code>NULL</code> Logic Lab</h2>
-  <p><code>NULL</code> does <strong>not</strong> mean zero or empty string. It means <em>"UNKNOWN"</em>. Test what SQL evaluates when a row contains <code>NULL</code>:</p>
+  <div class="callout callout-green">
+    <p><strong>Design Principle: Separate Storage Typing from Display Formatting.</strong> Keep dates as <code>DATE</code>/<code>TIMESTAMP</code>, flags as <code>BOOLEAN</code>, and amounts as <code>DECIMAL</code> throughout staging and intermediate layers. Format strings (such as currency symbols or <code>'Jan-2026'</code>) only inside the final presentation query or BI tool.</p>
+  </div>
+
+  <h2 id="s3">3. Three-Valued <code>NULL</code> Logic</h2>
+  <p>
+    In relational theory, <code>NULL</code> does not represent zero, an empty string, or the boolean value <code>FALSE</code>. It represents an <strong>absent or unknown value</strong>. Because comparing anything to an unknown produces an unknown result, SQL operates on <strong>three-valued logic</strong>: <code>TRUE</code>, <code>FALSE</code>, and <code>UNKNOWN</code>.
+  </p>
+  <p>
+    The critical rule is how <code>WHERE</code> and <code>ON</code> interpret that third state: <strong>only rows evaluating to <code>TRUE</code> survive</strong>. Both <code>FALSE</code> and <code>UNKNOWN</code> are discarded silently.
+  </p>
+
+  <figure class="figure">
+    <div class="split-2" style="gap:16px;align-items:center;">
+      <svg viewBox="0 0 360 156" role="img" aria-label="Three-valued logic truth table for AND">
+        <text x="12" y="18" style="fill:var(--text);font-size:11.5px;font-family:var(--mono);font-weight:700;">A AND B (Requires both TRUE)</text>
+        <!-- Headers -->
+        <rect x="88" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <rect x="172" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <rect x="256" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="130" y="46" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <text x="214" y="46" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);font-weight:700;">FALSE</text>
+        <text x="298" y="46" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);font-weight:700;">UNKNOWN</text>
+        <!-- Row TRUE -->
+        <rect x="12" y="56" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="88" y="56" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="130" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="172" y="56" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="214" y="75" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <rect x="256" y="56" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="298" y="75" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+        <!-- Row FALSE -->
+        <rect x="12" y="86" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);font-weight:700;">FALSE</text>
+        <rect x="88" y="86" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="130" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <rect x="172" y="86" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="214" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <rect x="256" y="86" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="298" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <!-- Row UNKNOWN -->
+        <rect x="12" y="116" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);font-weight:700;">UNKNOWN</text>
+        <rect x="88" y="116" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="130" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+        <rect x="172" y="116" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="214" y="135" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <rect x="256" y="116" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="298" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+      </svg>
+
+      <svg viewBox="0 0 360 156" role="img" aria-label="Three-valued logic truth table for OR">
+        <text x="12" y="18" style="fill:var(--text);font-size:11.5px;font-family:var(--mono);font-weight:700;">A OR B (One TRUE suffices)</text>
+        <!-- Headers -->
+        <rect x="88" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <rect x="172" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <rect x="256" y="28" width="84" height="28" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="130" y="46" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <text x="214" y="46" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);font-weight:700;">FALSE</text>
+        <text x="298" y="46" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);font-weight:700;">UNKNOWN</text>
+        <!-- Row TRUE -->
+        <rect x="12" y="56" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="88" y="56" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="130" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="172" y="56" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="214" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="256" y="56" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="298" y="75" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <!-- Row FALSE -->
+        <rect x="12" y="86" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);font-weight:700;">FALSE</text>
+        <rect x="88" y="86" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="130" y="105" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="172" y="86" width="84" height="30" style="fill:var(--rose-bg);stroke:var(--border)" /><text x="214" y="105" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);">FALSE</text>
+        <rect x="256" y="86" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="298" y="105" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+        <!-- Row UNKNOWN -->
+        <rect x="12" y="116" width="76" height="30" style="fill:var(--card2);stroke:var(--border)" />
+        <text x="50" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);font-weight:700;">UNKNOWN</text>
+        <rect x="88" y="116" width="84" height="30" style="fill:var(--green-bg);stroke:var(--border)" /><text x="130" y="135" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">TRUE</text>
+        <rect x="172" y="116" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="214" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+        <rect x="256" y="116" width="84" height="30" style="fill:var(--amber-bg);stroke:var(--border)" /><text x="298" y="135" text-anchor="middle" style="fill:var(--amber);font-size:10.5px;font-family:var(--mono);">UNKNOWN</text>
+      </svg>
+    </div>
+    <figcaption>Figure 2. Three-valued truth tables for <code>AND</code> and <code>OR</code>. Notice why <code>NOT IN (1, 2, NULL)</code> expands to a chain of <code>AND</code> expressions containing <code>UNKNOWN</code>, forcing the entire predicate to fail for every row.</figcaption>
+  </figure>
+
   <div class="card">
+    <span class="card-label">Interactive Evaluator · Common NULL Expressions</span>
     <div class="controls" id="null-btns"></div>
     <div class="result-box" id="null-out"></div>
   </div>
-  <div class="trap">
-    <strong>Interview killer:</strong> <code>WHERE coupon_code != 'SAVE10'</code> silently <strong>drops every row where <code>coupon_code IS NULL</code></strong>! Use <code>WHERE coupon_code IS DISTINCT FROM 'SAVE10'</code> or <code>COALESCE(coupon_code, '') != 'SAVE10'</code>. Also remember: <code>COUNT(*)</code> counts all rows, <code>COUNT(col)</code> skips <code>NULL</code>s, and <code>AVG(col)</code> divides by <strong>non-null rows only</strong>!
+
+  <div class="callout callout-rose">
+    <p><strong>Aggregation Behavior with <code>NULL</code>:</strong> Standard aggregates (<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>COUNT(col)</code>) ignore <code>NULL</code> inputs. For example, on values <code>[100, 200, NULL, NULL]</code>, <code>COUNT(*)</code> returns <code>4</code>, <code>COUNT(amount)</code> returns <code>2</code>, and <code>AVG(amount)</code> returns <code>150</code> (dividing by <code>2</code>, not <code>4</code>). If a business metric requires treating missing records as zero in an average, apply <code>COALESCE(amount, 0)</code> explicitly and document the assumption.</p>
   </div>
 
-  <h2>4. Interactive Join Simulator (Unmatched Rows + Fan-Out Trap!)</h2>
-  <p>Toggle join types below on a tiny 3-customer, 4-order, 3-payment example. Watch <strong>row count</strong> and <strong>total order amount</strong> change — especially when an order has <strong>2 payment rows</strong> (partial payment + retry)!</p>
+  <h2 id="s4">4. Join Semantics, Filter Placement, and Fan-Out</h2>
+  <p>
+    Every join combines two relations according to a matching condition. Beyond picking the join type (<code>INNER</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>FULL</code>, or <code>CROSS</code>), experienced data engineers verify the <strong>grain</strong> (what one row represents) both before and after joining. Two subtle errors dominate production incidents:
+  </p>
+  <ul>
+    <li><strong>Filter placement in outer joins:</strong> Placing a right-table predicate inside <code>WHERE</code> after a <code>LEFT JOIN</code> discards unmatched rows whose right-side columns were padded with <code>NULL</code>, silently degrading the join into an <code>INNER JOIN</code>. Restrict the right side inside the <code>ON</code> clause (or a pre-filtered CTE) when unmatched left rows must remain.</li>
+    <li><strong>One-to-many fan-out:</strong> Joining a header table (grain: one row per order) directly to a child table (grain: one row per payment or line item) multiplies header rows. Running <code>SUM(order_amount)</code> after the join double-counts every order that had multiple payments.</li>
+  </ul>
+
+  <figure class="figure">
+    <svg viewBox="0 0 800 185" role="img" aria-label="One-to-many fan-out diagram showing order row duplication and CTE pre-aggregation fix">
+      <!-- Left: Naive Join -->
+      <rect x="14" y="14" width="368" height="156" rx="10" style="fill:var(--card2);stroke:var(--rose);stroke-width:1.4" />
+      <text x="30" y="36" style="fill:var(--rose);font-size:11px;font-family:var(--mono);font-weight:700;">UNSAFE: DIRECT JOIN (FAN-OUT)</text>
+
+      <rect x="28" y="50" width="118" height="44" rx="6" style="fill:var(--card);stroke:var(--border)" />
+      <text x="87" y="69" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">orders (grain: O)</text>
+      <text x="87" y="85" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">O1: 500  |  O2: 300</text>
+
+      <rect x="28" y="108" width="118" height="48" rx="6" style="fill:var(--card);stroke:var(--border)" />
+      <text x="87" y="126" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">payments (1:N)</text>
+      <text x="87" y="141" text-anchor="middle" style="fill:var(--muted);font-size:9.5px;font-family:var(--mono);">O1: P1(200), P2(300)</text>
+      <text x="87" y="152" text-anchor="middle" style="fill:var(--muted);font-size:9.5px;font-family:var(--mono);">O2: P3(300)</text>
+
+      <!-- Connectors fanning out -->
+      <line x1="146" y1="68" x2="188" y2="62" style="stroke:var(--rose);stroke-width:1.4" />
+      <line x1="146" y1="68" x2="188" y2="88" style="stroke:var(--rose);stroke-width:1.4" />
+      <line x1="146" y1="80" x2="188" y2="114" style="stroke:var(--muted);stroke-width:1.2" />
+
+      <rect x="190" y="48" width="176" height="82" rx="6" style="fill:var(--card);stroke:var(--rose);stroke-width:1.2" />
+      <text x="202" y="67" style="fill:var(--rose);font-size:10px;font-family:var(--mono);font-weight:700;">O1 | amt=500 | P1(200)</text>
+      <text x="202" y="88" style="fill:var(--rose);font-size:10px;font-family:var(--mono);font-weight:700;">O1 | amt=500 | P2(300)  ←DUP</text>
+      <text x="202" y="114" style="fill:var(--text);font-size:10px;font-family:var(--mono);">O2 | amt=300 | P3(300)</text>
+      <text x="278" y="153" text-anchor="middle" style="fill:var(--rose);font-size:10.5px;font-family:var(--mono);font-weight:700;">SUM(amt) = 1,300  (Actual: 800)</text>
+
+      <!-- Right: Pre-aggregated CTE -->
+      <rect x="414" y="14" width="372" height="156" rx="10" style="fill:var(--card2);stroke:var(--green);stroke-width:1.4" />
+      <text x="430" y="36" style="fill:var(--green);font-size:11px;font-family:var(--mono);font-weight:700;">SAFE: PRE-AGGREGATE TO 1:1 BEFORE JOIN</text>
+
+      <rect x="428" y="50" width="118" height="44" rx="6" style="fill:var(--card);stroke:var(--border)" />
+      <text x="487" y="69" text-anchor="middle" style="fill:var(--text);font-size:10.5px;font-family:var(--mono);font-weight:600;">orders (grain: O)</text>
+      <text x="487" y="85" text-anchor="middle" style="fill:var(--muted);font-size:10px;font-family:var(--mono);">O1: 500  |  O2: 300</text>
+
+      <rect x="428" y="108" width="118" height="48" rx="6" style="fill:var(--card);stroke:var(--green);stroke-width:1.2" />
+      <text x="487" y="126" text-anchor="middle" style="fill:var(--green);font-size:10px;font-family:var(--mono);font-weight:700;">pay_cte (grain: O)</text>
+      <text x="487" y="142" text-anchor="middle" style="fill:var(--text);font-size:9.8px;font-family:var(--mono);">O1: paid=500 (2 tx)</text>
+      <text x="487" y="153" text-anchor="middle" style="fill:var(--text);font-size:9.8px;font-family:var(--mono);">O2: paid=300 (1 tx)</text>
+
+      <line x1="546" y1="72" x2="590" y2="72" style="stroke:var(--green);stroke-width:1.4" />
+      <line x1="546" y1="130" x2="590" y2="96" style="stroke:var(--green);stroke-width:1.4" />
+
+      <rect x="592" y="54" width="178" height="72" rx="6" style="fill:var(--card);stroke:var(--green);stroke-width:1.2" />
+      <text x="604" y="77" style="fill:var(--text);font-size:10px;font-family:var(--mono);">O1 | amt=500 | paid=500</text>
+      <text x="604" y="103" style="fill:var(--text);font-size:10px;font-family:var(--mono);">O2 | amt=300 | paid=300</text>
+      <text x="681" y="153" text-anchor="middle" style="fill:var(--green);font-size:10.5px;font-family:var(--mono);font-weight:700;">SUM(amt) = 800  (Reconciled ✓)</text>
+    </svg>
+    <figcaption>Figure 3. Always align both tables to a compatible grain before aggregating. When summarizing payments alongside orders, pre-aggregate <code>payments</code> by <code>order_id</code> in a CTE first so the join remains strictly 1:1.</figcaption>
+  </figure>
+
   <div class="card">
+    <span class="card-label">Interactive Join Simulator · Inspect Row Count &amp; Revenue Reconciliation</span>
+    <div class="src-grid">
+      <div class="mini-tbl-wrap">
+        <h4>customers (3 rows)</h4>
+        <table><thead><tr><th>id</th><th>name</th></tr></thead><tbody><tr><td><code>C1</code></td><td>Asha</td></tr><tr><td><code>C2</code></td><td>Ravi</td></tr><tr><td><code>C3</code></td><td>Meera</td></tr></tbody></table>
+      </div>
+      <div class="mini-tbl-wrap">
+        <h4>orders (3 rows · total ₹1,000)</h4>
+        <table><thead><tr><th>oid</th><th>cid</th><th>amt</th><th>status</th></tr></thead><tbody><tr><td><code>O1</code></td><td><code>C1</code></td><td>₹500</td><td>PAID</td></tr><tr><td><code>O2</code></td><td><code>C1</code></td><td>₹300</td><td>PAID</td></tr><tr><td><code>O3</code></td><td><code>C2</code></td><td>₹200</td><td>PENDING</td></tr></tbody></table>
+      </div>
+      <div class="mini-tbl-wrap">
+        <h4>payments (3 rows · total ₹800)</h4>
+        <table><thead><tr><th>pid</th><th>oid</th><th>paid</th></tr></thead><tbody><tr><td><code>P1</code></td><td><code>O1</code></td><td>₹200</td></tr><tr><td><code>P2</code></td><td><code>O1</code></td><td>₹300</td></tr><tr><td><code>P3</code></td><td><code>O2</code></td><td>₹300</td></tr></tbody></table>
+      </div>
+    </div>
     <div class="controls" id="join-btns"></div>
     <div id="join-out"></div>
   </div>
-  <div class="warn">
-    <strong>The <code>LEFT JOIN</code> + <code>WHERE</code> Trap:</strong> Putting a right-table filter like <code>WHERE o.status = 'PAID'</code> after <code>LEFT JOIN orders o</code> converts it into an <code>INNER JOIN</code> because unmatched rows have <code>o.status = NULL</code>, and <code>NULL = 'PAID'</code> fails! Put right-table match filters inside the <strong><code>ON</code> clause</strong> instead.
+
+  <div class="callout callout-amber">
+    <p><strong>Why <code>SELECT DISTINCT</code> Is Rarely the Right Fix for Fan-Out:</strong> Adding <code>DISTINCT</code> after a broken join masks the symptom, incurs an expensive sort/hash deduplication step, and still breaks down if two genuinely distinct child rows share identical columns. Fix the grain upstream instead—and verify row counts before and after every join.</p>
   </div>
 
-  <h2>5. String &amp; Date Functions Cheat Sheet (DuckDB / ANSI)</h2>
+  <h2 id="s5">5. String, Date, and Defensive Normalization Functions</h2>
+  <p>
+    Upstream operational databases rarely store text or timestamps consistently. Trailing whitespace breaks equi-joins, empty strings masquerade as missing values, and string-formatted months sort alphabetically (<code>'Apr'</code> before <code>'Jan'</code>). Standardizing at the staging boundary prevents downstream bugs across every analytical model.
+  </p>
+
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>Goal</th><th>SQL Expression</th><th>Watch Out</th></tr></thead>
+      <thead>
+        <tr>
+          <th style="width:24%;">Transformation Goal</th>
+          <th style="width:36%;">Portable / DuckDB Expression</th>
+          <th style="width:40%;">Subtle Behavior to Verify</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><td>Clean messy emails / names</td><td><code>LOWER(TRIM(email))</code></td><td>Leading/trailing spaces break <code>JOIN</code>s and <code>GROUP BY</code>.</td></tr>
-        <tr><td>First non-null fallback</td><td><code>COALESCE(a, b, 'unknown')</code></td><td>Arguments should share compatible types.</td></tr>
-        <tr><td>Slice / extract text</td><td><code>SUBSTR(str, 1, 4)</code>, <code>SPLIT_PART(email, '@', 2)</code></td><td>SQL indexing is <strong>1-based</strong>, not 0-based like Python!</td></tr>
-        <tr><td>Turn NULL-like marker into NULL</td><td><code>NULLIF(TRIM(phone), '')</code></td><td>Converts empty string <code>''</code> to real <code>NULL</code> before <code>COALESCE</code>.</td></tr>
-        <tr><td>Days between two dates</td><td><code>date_diff('day', start_dt, end_dt)</code></td><td>Argument order in DuckDB is <code>(part, start, end)</code>. Positive if <code>end &gt; start</code>.</td></tr>
-        <tr><td>Group by month</td><td><code>date_trunc('month', order_date)</code></td><td>Keeps a true DATE/TIMESTAMP (unlike string formatting) so sorting stays right.</td></tr>
+        <tr>
+          <td>Canonicalize join keys &amp; emails</td>
+          <td><code>LOWER(TRIM(email))</code></td>
+          <td>Leading/trailing spaces or mixed casing cause silent join misses and split <code>GROUP BY</code> buckets.</td>
+        </tr>
+        <tr>
+          <td>Convert empty markers to real <code>NULL</code></td>
+          <td><code>NULLIF(TRIM(phone), '')</code></td>
+          <td><code>COALESCE('', 'fallback')</code> returns <code>''</code> because an empty string is non-<code>NULL</code>. Normalize with <code>NULLIF</code> first.</td>
+        </tr>
+        <tr>
+          <td>First non-null fallback</td>
+          <td><code>COALESCE(a, b, 'unknown')</code></td>
+          <td>All arguments must share compatible data types; mixing integers and strings triggers cast errors or coercion.</td>
+        </tr>
+        <tr>
+          <td>Substring &amp; token extraction</td>
+          <td><code>SUBSTR(str, 1, 4)</code><br><code>SPLIT_PART(email, '@', 2)</code></td>
+          <td>SQL string indexing is <strong>1-based</strong>, unlike Python's 0-based slicing.</td>
+        </tr>
+        <tr>
+          <td>Calendar arithmetic</td>
+          <td><code>date_diff('day', start_dt, end_dt)</code></td>
+          <td>Argument order in DuckDB is <code>(part, start, end)</code>. Returns positive values when <code>end_dt &gt; start_dt</code>.</td>
+        </tr>
+        <tr>
+          <td>Monthly / weekly rollups</td>
+          <td><code>date_trunc('month', order_date)</code></td>
+          <td>Preserves a typed <code>DATE</code>/<code>TIMESTAMP</code> so chronological ordering and downstream date math remain valid.</td>
+        </tr>
       </tbody>
     </table>
   </div>
 
-  <h2>6. Quick Mental-Model Check (Before Opening Colab)</h2>
-  <div class="card check-grid" id="mini-quiz"></div>
+  <h2 id="s6">6. Conceptual Self-Check (Before Opening Colab)</h2>
+  <p>
+    Answer each question mentally before expanding the explanation. These mirror the exact reasoning patterns tested in technical screening rounds.
+  </p>
 
-  <div class="card" style="text-align:center;border-color:var(--green);">
-    <h3 style="margin-top:0;">Ready to struggle for real?</h3>
-    <p>Open the Colab notebook and solve Challenges Q1–Q6 <strong>before</strong> peeking at any hints or videos.</p>
+  <details class="qa">
+    <summary>1. Why does filtering <code>WHERE total_amount &gt; 100</code> fail when <code>total_amount</code> is an alias created in <code>SELECT</code>?</summary>
+    <div class="ans">Under logical execution order, <code>WHERE</code> runs at step 2 while <code>SELECT</code> creates aliases at step 5. The alias is not yet in scope in strict ANSI SQL. Repeat the underlying expression, compute it in a CTE/subquery first, or use <code>HAVING</code> if it is an aggregate.</div>
+  </details>
+  <details class="qa">
+    <summary>2. A table has 100 orders. Twenty have <code>coupon_code = NULL</code> and ten have <code>coupon_code = 'VIP'</code>. How many rows return from <code>WHERE coupon_code != 'VIP'</code>?</summary>
+    <div class="ans"><strong>70 rows, not 90.</strong> For the 20 <code>NULL</code> rows, <code>NULL != 'VIP'</code> evaluates to <code>UNKNOWN</code> and is excluded by <code>WHERE</code>. Use <code>WHERE coupon_code IS DISTINCT FROM 'VIP'</code> or <code>COALESCE(coupon_code, '') != 'VIP'</code> to retain them.</div>
+  </details>
+  <details class="qa">
+    <summary>3. Why can <code>WHERE id NOT IN (SELECT bad_id FROM blocklist)</code> suddenly return zero rows?</summary>
+    <div class="ans">If even one row in <code>blocklist.bad_id</code> is <code>NULL</code>, every comparison becomes <code>id != v1 AND id != v2 AND id != NULL</code>, which evaluates to <code>UNKNOWN</code> (or <code>FALSE</code>) for all rows. Prefer <code>NOT EXISTS</code> (or filter <code>WHERE bad_id IS NOT NULL</code> inside the subquery).</div>
+  </details>
+  <details class="qa">
+    <summary>4. You ran a <code>LEFT JOIN</code> from <code>customers</code> to <code>orders</code>, then added <code>WHERE o.status = 'PAID'</code>. Which customers remain?</summary>
+    <div class="ans">Only customers who have at least one <code>PAID</code> order. Unmatched customers received <code>o.status = NULL</code> from the outer join, and <code>NULL = 'PAID'</code> evaluates to <code>UNKNOWN</code>, eliminating them. Move <code>o.status = 'PAID'</code> into the <code>ON</code> clause (or pre-filter <code>orders</code> in a CTE) to retain every customer.</div>
+  </details>
+  <details class="qa">
+    <summary>5. After joining <code>orders</code> to <code>order_items</code>, <code>COUNT(*)</code> rose from 1,000 to 3,400 and <code>SUM(order_total)</code> tripled. What happened?</summary>
+    <div class="ans">A 1:N join fan-out changed the grain from one row per order to one row per line item, repeating <code>order_total</code> across every item in the same order. Aggregate <code>order_items</code> to the <code>order_id</code> grain in a CTE before joining, or compute order-level metrics directly on the <code>orders</code> table.</div>
+  </details>
+
+  <div class="cta-box">
+    <h3>Next Step: Apply These Concepts in the SQL L0 Lab</h3>
+    <p>Open the notebook and solve Challenges Q1–Q6 independently before consulting hints or documentation references. Record any incorrect assumption in your Issue mistake log.</p>
     <a class="btn btn-cta" href="https://colab.research.google.com/github/Vishal-S-Hayyal/de-colab-labs/blob/main/notebooks/01_sql_l0_lab.ipynb" target="_blank" rel="noopener">Open 01_sql_l0_lab.ipynb in Google Colab ↗</a>
   </div>
 </div>
 
 <script>
   const EXEC_STEPS = [
-    ["1. FROM / JOIN", "Loads base tables and builds joined rows (watch out for fan-out multiplying rows here!)."],
-    ["2. WHERE", "Filters individual rows BEFORE grouping. Aliases from SELECT do NOT exist yet, and aggregates like SUM() are illegal here."],
-    ["3. GROUP BY", "Collapses rows into one row per group key (NULL values form their own single group!)."],
-    ["4. HAVING", "Filters GROUPS after aggregation (e.g., HAVING SUM(amount) > 500)."],
-    ["5. SELECT", "Computes expressions, CASE WHEN, and assigns column aliases."],
-    ["6. DISTINCT", "Removes duplicate output rows (expensive if overused to hide a broken JOIN!)."],
-    ["7. ORDER BY", "Sorts final result. SELECT aliases work here."],
-    ["8. LIMIT", "Cuts final output down to N rows."]
+    { label: "1. FROM / JOIN", line: [2, 3, 4], text: "Loads <code>customers</code> and joins matching <code>orders</code> rows. This is the step where row cardinality can multiply if the join key is not unique." },
+    { label: "2. WHERE", line: [5], text: "Filters individual rows <em>before</em> grouping. Only rows evaluating to <code>TRUE</code> pass; <code>SELECT</code> aliases (like <code>net_total</code>) do not exist yet, and aggregates are disallowed." },
+    { label: "3. GROUP BY", line: [6], text: "Buckets surviving rows by <code>c.city</code>. All <code>NULL</code> cities are placed together into a single <code>NULL</code> group." },
+    { label: "4. HAVING", line: [7], text: "Filters <em>groups</em> after aggregation. Aggregate expressions such as <code>SUM(o.amount) &gt;= 1000</code> are valid here." },
+    { label: "5. SELECT", line: [0, 1], text: "Evaluates output expressions, assigns column aliases (<code>net_total</code>), and computes window functions over the surviving result set." },
+    { label: "6. DISTINCT", line: [0], text: "Deduplicates identical projected output rows. Overusing <code>DISTINCT</code> often indicates an unresolved join fan-out upstream." },
+    { label: "7. ORDER BY", line: [8], text: "Sorts the final projected rows. Column aliases created in <code>SELECT</code> (such as <code>net_total</code>) are now in scope." },
+    { label: "8. LIMIT", line: [9], text: "Truncates the output to at most <code>N</code> rows. Always pair with a deterministic <code>ORDER BY</code> (including a unique tie-breaker) for reproducible output." }
+  ];
+  const SAMPLE_QUERY = [
+    "SELECT DISTINCT c.city,",
+    "       SUM(o.amount) AS net_total",
+    "FROM customers c",
+    "INNER JOIN orders o",
+    "  ON c.id = o.customer_id",
+    "WHERE o.status = 'PAID'",
+    "GROUP BY c.city",
+    "HAVING SUM(o.amount) >= 1000",
+    "ORDER BY net_total DESC",
+    "LIMIT 5;"
   ];
   function renderExec(idx) {
-    document.getElementById('exec-steps').innerHTML = EXEC_STEPS.map(([k], i) =>
-      `<button class="exec-step ${i===idx?'active':''}" onclick="renderExec(${i})">${k}</button>`
+    document.getElementById('exec-steps').innerHTML = EXEC_STEPS.map((s, i) =>
+      `<button class="exec-step ${i === idx ? 'active' : ''}" onclick="renderExec(${i})">${s.label}</button>`
     ).join('');
-    document.getElementById('exec-detail').innerHTML = `<strong>${EXEC_STEPS[idx][0]}:</strong> ${EXEC_STEPS[idx][1]}`;
+    document.getElementById('exec-query').innerHTML = SAMPLE_QUERY.map((ln, i) =>
+      `<span class="clause-line ${EXEC_STEPS[idx].line.includes(i) ? 'hl' : ''}">${ln}</span>`
+    ).join('');
+    document.getElementById('exec-detail').innerHTML =
+      `<strong>${EXEC_STEPS[idx].label}</strong><br><span style="color:var(--muted);">${EXEC_STEPS[idx].text}</span>`;
   }
   renderExec(0);
 
   const NULL_CASES = [
-    ["NULL = NULL", "UNKNOWN (acts like FALSE in WHERE)", "Two missing values might not be the same real-world thing. Use IS NULL or IS NOT DISTINCT FROM."],
-    ["NULL != 'SAVE10'", "UNKNOWN (row dropped by WHERE!)", "Huge bug! Customers with no coupon silently vanish from reports unless wrapped in COALESCE or IS DISTINCT FROM."],
-    ["5 NOT IN (1, 2, NULL)", "UNKNOWN (returns ZERO rows!)", "Because it means 5 != 1 AND 5 != 2 AND 5 != NULL → UNKNOWN. Prefer NOT EXISTS over NOT IN on nullable columns!"],
-    ["COALESCE(NULL, '', 'fallback')", "'' (empty string!)", "COALESCE stops at the first non-NULL value — empty string '' is NOT NULL! Wrap with NULLIF(col, '') first."],
-    ["COUNT(col) vs COUNT(*)", "Skips NULL vs counts every row", "If 2 of 5 rows have email = NULL, COUNT(*) = 5, COUNT(email) = 3, AVG ignores those 2 rows in the denominator."]
+    ["NULL = NULL", "UNKNOWN (excluded by WHERE)", "Two missing values cannot be confirmed equal. Use <code>IS NULL</code> to test for absence, or <code>IS NOT DISTINCT FROM</code> for null-safe equality."],
+    ["NULL != 'SAVE10'", "UNKNOWN (row silently dropped)", "Because inequality against an unknown yields <code>UNKNOWN</code>, rows without a coupon disappear. Use <code>IS DISTINCT FROM 'SAVE10'</code> or <code>COALESCE(col, '') != 'SAVE10'</code>."],
+    ["5 NOT IN (1, 2, NULL)", "UNKNOWN (returns 0 rows)", "Expands to <code>5 != 1 AND 5 != 2 AND 5 != NULL</code>, which simplifies to <code>UNKNOWN</code>. Prefer <code>NOT EXISTS</code> whenever the subquery column is nullable."],
+    ["COALESCE(NULL, '', 'fallback')", "'' (empty string)", "<code>COALESCE</code> returns the first non-<code>NULL</code> value, and an empty string <code>''</code> is not <code>NULL</code>. Wrap text inputs with <code>NULLIF(TRIM(col), '')</code> first."],
+    ["COUNT(*) vs COUNT(col)", "All rows vs non-NULL rows", "Given <code>[10, 20, NULL, NULL]</code>: <code>COUNT(*) = 4</code>, <code>COUNT(col) = 2</code>, and <code>AVG(col) = 15</code> (denominator excludes <code>NULL</code>s)."]
   ];
   function renderNull(idx) {
     document.getElementById('null-btns').innerHTML = NULL_CASES.map(([expr], i) =>
-      `<button class="btn ${i===idx?'active':''}" onclick="renderNull(${i})"><code>${expr}</code></button>`
+      `<button class="btn ${i === idx ? 'active' : ''}" onclick="renderNull(${i})"><code>${expr}</code></button>`
     ).join('');
     const [e, r, w] = NULL_CASES[idx];
-    document.getElementById('null-out').innerHTML = `<div><code>${e}</code> → <strong style="color:var(--amber)">${r}</strong></div><div style="color:var(--muted);margin-top:4px;font-size:13px">${w}</div>`;
+    document.getElementById('null-out').innerHTML =
+      `<div><code>${e}</code> &rarr; <strong style="color:var(--amber)">${r}</strong></div>` +
+      `<div style="color:var(--muted);margin-top:6px;font-size:13.5px;">${w}</div>`;
   }
   renderNull(0);
 
   const JOIN_VIEWS = [
     {
       label: "INNER JOIN (customers ⋈ orders)",
-      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"]],
-      sum: "₹1,000 (3 rows)",
-      note: "C3 Meera (0 orders) vanishes. Good for order totals, bad for finding inactive customers!"
+      headers: ["customer", "order_id", "amount", "status"],
+      rows: [["C1 Asha", "O1", "₹500", "PAID"], ["C1 Asha", "O2", "₹300", "PAID"], ["C2 Ravi", "O3", "₹200", "PENDING"]],
+      summary: "3 rows · SUM(amount) = ₹1,000",
+      note: "C3 Meera (no orders) is excluded. Appropriate for order-level revenue totals, but incorrect when listing all registered customers."
     },
     {
-      label: "LEFT JOIN (keep all customers)",
-      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"], ["C3 Meera", "NULL", "NULL"]],
-      sum: "₹1,000 (4 rows — C3 kept!)",
-      note: "Unmatched right-side columns become NULL. Use WHERE o.order_id IS NULL to find customers with zero orders."
+      label: "LEFT JOIN (preserve all customers)",
+      headers: ["customer", "order_id", "amount", "status"],
+      rows: [["C1 Asha", "O1", "₹500", "PAID"], ["C1 Asha", "O2", "₹300", "PAID"], ["C2 Ravi", "O3", "₹200", "PENDING"], ["C3 Meera", "NULL", "NULL", "NULL"]],
+      summary: "4 rows · SUM(amount) = ₹1,000 (C3 preserved)",
+      note: "Unmatched right-table attributes become NULL. Filtering WHERE o.order_id IS NULL isolates customers with zero orders (an anti-join pattern)."
     },
     {
-      label: "LEFT JOIN + WHERE o.amount > 0 (TRAP!)",
-      rows: [["C1 Asha", "O1", "₹500"], ["C1 Asha", "O2", "₹300"], ["C2 Ravi", "O3", "₹200"]],
-      sum: "₹1,000 (3 rows — C3 DROPPED!)",
-      note: "Trap triggered! NULL > 0 is UNKNOWN, so WHERE quietly destroyed your LEFT JOIN and hid Meera."
+      label: "LEFT JOIN + WHERE o.status = 'PAID'",
+      headers: ["customer", "order_id", "amount", "status"],
+      rows: [["C1 Asha", "O1", "₹500", "PAID"], ["C1 Asha", "O2", "₹300", "PAID"]],
+      summary: "2 rows · SUM(amount) = ₹800 (C2 & C3 dropped)",
+      note: "The WHERE predicate eliminates NULL rows created by the LEFT JOIN, silently turning it into an INNER JOIN. Move the status predicate into ON to keep C2 and C3."
     },
     {
-      label: "Fan-Out Join (orders ⋈ payments)",
-      rows: [["O1", "₹500", "P1 ₹200"], ["O1", "₹500 (DUP!)", "P2 ₹300"], ["O2", "₹300", "P3 ₹300"]],
-      sum: "SUM(order_amount) = ₹1,300 WRONG! (Real = ₹800)",
-      note: "Because O1 had 2 payments, the order row doubled. Fix: pre-aggregate payments by order_id in a CTE BEFORE joining!"
+      label: "LEFT JOIN + ON o.status = 'PAID' (Safe)",
+      headers: ["customer", "order_id", "amount", "status"],
+      rows: [["C1 Asha", "O1", "₹500", "PAID"], ["C1 Asha", "O2", "₹300", "PAID"], ["C2 Ravi", "NULL", "NULL", "NULL"], ["C3 Meera", "NULL", "NULL", "NULL"]],
+      summary: "4 rows · SUM(amount) = ₹800 (all customers kept)",
+      note: "Filtering inside the ON clause restricts which orders match without discarding unmatched customers."
+    },
+    {
+      label: "Direct Join: orders ⋈ payments (Fan-Out)",
+      headers: ["order_id", "order_amt", "payment_id", "paid"],
+      rows: [["O1", "₹500", "P1", "₹200"], ["O1", "₹500 (repeated)", "P2", "₹300"], ["O2", "₹300", "P3", "₹300"]],
+      summary: "3 rows · SUM(order_amt) = ₹1,300 (INCORRECT; true = ₹800)",
+      note: "Because O1 has two payments, its order_amt appears twice. Always aggregate payments to order_id in a CTE before joining to orders."
     }
   ];
   function renderJoin(idx) {
     document.getElementById('join-btns').innerHTML = JOIN_VIEWS.map((j, i) =>
-      `<button class="btn ${i===idx?'active':''}" onclick="renderJoin(${i})">${j.label}</button>`
+      `<button class="btn ${i === idx ? 'active' : ''}" onclick="renderJoin(${i})">${j.label}</button>`
     ).join('');
     const j = JOIN_VIEWS[idx];
-    document.getElementById('join-out').innerHTML = `
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>Left Key</th><th>Match</th><th>Value</th></tr></thead>
-        <tbody>${j.rows.map(r => `<tr>${r.map(c => `<td><code>${c}</code></td>`).join('')}</tr>`).join('')}</tbody>
-      </table></div>
-      <div class="result-box"><strong>Result:</strong> ${j.sum}<br><span style="color:var(--muted);font-size:13px">${j.note}</span></div>`;
+    document.getElementById('join-out').innerHTML =
+      `<div class="tbl-wrap"><table><thead><tr>${j.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>` +
+      `<tbody>${j.rows.map(r => `<tr>${r.map(c => `<td><code>${c}</code></td>`).join('')}</tr>`).join('')}</tbody></table></div>` +
+      `<div class="result-box"><strong>Output Reconciliation:</strong> ${j.summary}<br><span style="color:var(--muted);font-size:13.3px;">${j.note}</span></div>`;
   }
   renderJoin(0);
-
-  const QUIZ = [
-    ["Q: Does WHERE coupon != 'VIP' keep rows where coupon IS NULL?", "No — NULL != 'VIP' evaluates to UNKNOWN, so those rows are dropped."],
-    ["Q: Can you write WHERE total_amt > 100 using an alias defined in SELECT?", "No — WHERE runs before SELECT! Repeat the expression or use a CTE/subquery."],
-    ["Q: Why can a query with NOT IN (SELECT id FROM bad_ids) suddenly return 0 rows?", "If even ONE row in bad_ids has id IS NULL, every NOT IN check evaluates to UNKNOWN. Use NOT EXISTS!"]
-  ];
-  document.getElementById('mini-quiz').innerHTML = QUIZ.map(([q, a]) =>
-    `<div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
-      <div style="font-size:13.5px;font-weight:600;">${q}</div>
-      <button class="btn" style="margin-top:6px;padding:4px 9px;font-size:12px;" onclick="this.nextElementSibling.style.display='block';this.remove();">Check Mental Model</button>
-      <div style="display:none;margin-top:6px;font-size:13px;color:var(--green);">${a}</div>
-    </div>`
-  ).join('');
 </script>
 </body>
 </html>
